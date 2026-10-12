@@ -5,7 +5,9 @@ Changelog
 2.1.5 (unreleased)
 ------------------
 
-- Nothing changed yet.
+- WEB-4506 : Add an ``@@undo-transactions`` view (Site Setup configlet, + upgrade step) so that
+  Plone Managers can undo ZODB transactions without a Zope root account.
+  [remdub]
 
 
 2.1.4 (2026-12-14)

@@ -329,7 +329,7 @@
       directory="profiles/1070_to_1071"
       description="Change permission to manage site admin control panel"
       provides="Products.GenericSetup.interfaces.EXTENSION"
-      />      
+      />
   <genericsetup:registerProfile
       name="upgrade_1071_to_1072"
       title="Upgrade core from 1071 to 1072"
@@ -352,7 +352,7 @@
       directory="profiles/1074_to_1075"
       description="Remove useless plone.IBasic beahavior. Replace with imio.smartweb.ia.titles behavior"
       provides="Products.GenericSetup.interfaces.EXTENSION"
-      />      
+      />
 
   <genericsetup:registerProfile
       name="upgrade_1075_to_1076"
@@ -377,7 +377,7 @@
       description="Add section_text image scale (760px max width, no height constraint)"
       provides="Products.GenericSetup.interfaces.EXTENSION"
       />
-    
+
    <genericsetup:registerProfile
       name="upgrade_1078_to_1079"
       title="Upgrade core from 1078 to 1079"
@@ -1087,7 +1087,7 @@
         import_profile="imio.smartweb.core.upgrades:upgrade_1063_to_1064"
     />
   </genericsetup:upgradeSteps>
-    
+
   <genericsetup:upgradeStep
       title="Update control panel combo api url"
       source="1064"
@@ -1135,7 +1135,7 @@
     <genericsetup:upgradeStep
         title="Set some default texts for procedure button"
         handler=".upgrades.populate_procedure_button_text"
-    />    
+    />
   </genericsetup:upgradeSteps>
 
   <genericsetup:upgradeSteps
@@ -1169,7 +1169,7 @@
     <genericsetup:upgradeStep
         title="Remove useless sendinblue icon registry record"
         handler=".upgrades.remove_sendinblue_registry_records"
-    />        
+    />
   </genericsetup:upgradeSteps>
 
   <genericsetup:upgradeStep
@@ -1377,5 +1377,16 @@
       handler=".upgrades.add_svg_icon_preview_rows_setting"
       profile="imio.smartweb.core:default"
       /-->
+
+  <genericsetup:upgradeSteps
+      source="1091"
+      destination="1092"
+      profile="imio.smartweb.core:default">
+    <genericsetup:upgradeDepends
+        title="Add the 'Undo transactions' configlet"
+        import_profile="imio.smartweb.core:default"
+        import_steps="controlpanel"
+        />
+  </genericsetup:upgradeSteps>
 
 </configure>
