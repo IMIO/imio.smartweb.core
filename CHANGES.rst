@@ -2,7 +2,7 @@ Changelog
 =========
 
 
-1.4.67 (unreleased)
+1.4.67 (2026-11-25)
 -------------------
 
 - Add the ``@prefect`` REST endpoint on Page, PortalPage and Procedure. It gives
