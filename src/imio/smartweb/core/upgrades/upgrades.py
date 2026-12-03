@@ -4,12 +4,14 @@ from imio.smartweb.core.browser.controlpanel import ISmartwebControlPanel
 from imio.smartweb.core.contents import IPages
 from imio.smartweb.core.contents.sections.base import ISection
 from imio.smartweb.core.setuphandlers import CAMPAIGNVIEW_PORTAL_TYPE
+from imio.smartweb.core.subscribers import store_timestamped_publications_titles
 from imio.smartweb.core.utils import (
     populate_procedure_button_text as utils_populate_procedure_button_text,
 )
 from imio.smartweb.core.utils import reindex_searchable_text
 from imio.smartweb.core.utils import taxonomy_fields
 from imio.smartweb.locales import SmartwebMessageFactory as _
+from Acquisition import aq_parent
 from eea.facetednavigation.interfaces import ICriteria
 from eea.facetednavigation.subtypes.interfaces import IFacetedNavigable
 from plone import api
@@ -404,3 +406,44 @@ def index_taxonomy_labels(context):
         identifiers = catalog.uniqueValuesFor(field_name)
         if identifiers:
             reindex_searchable_text(field_name, identifiers)
+
+
+def exclude_timestamped_publications_from_search(context):
+    """Find the page of a timestamped publication, not its section, as for the
+    other sections"""
+    portal_type = "imio.smartweb.SectionTimestampedPublications"
+    types_not_searched = api.portal.get_registry_record("plone.types_not_searched")
+    if portal_type in types_not_searched:
+        return
+    api.portal.set_registry_record(
+        "plone.types_not_searched", tuple(types_not_searched) + (portal_type,)
+    )
+    logger.info(f"Added {portal_type} to plone.types_not_searched")
+
+
+def index_timestamped_publications_titles(context):
+    """Add the titles of timestamped publications to SearchableText of their
+    sections and pages"""
+    brains = api.content.find(
+        portal_type="imio.smartweb.SectionTimestampedPublications"
+    )
+    failures = 0
+    for brain in brains:
+        section = brain.getObject()
+        if not store_timestamped_publications_titles(section):
+            failures += 1
+            logger.warning(
+                f"iA.Delib did not answer: publications titles of "
+                f"{section.absolute_url()} are not indexed"
+            )
+            continue
+        section.reindexObject(idxs=["SearchableText"])
+        aq_parent(section).reindexObject(idxs=["SearchableText"])
+    logger.info(f"Indexed publications titles of {len(brains) - failures} sections")
+    if failures:
+        # Viewing their pages does not repair them: the view stores the titles
+        # again only when the publications change in iA.Delib
+        logger.warning(
+            f"iA.Delib did not answer for {failures} sections: run this upgrade "
+            f"step again to index their publications titles"
+        )

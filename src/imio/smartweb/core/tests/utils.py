@@ -2,12 +2,16 @@
 
 from collective.taxonomy import PATH_SEPARATOR
 from collective.taxonomy.interfaces import ITaxonomy
+from plone import api
 from plone.memoize.ram import choose_cache
 from zope.annotation.interfaces import IAnnotations
 from zope.component import getUtility
 
 import json
 import os
+
+IADELIBERATIONS_URL = "https://conseil.staging.imio.be"
+INSTITUTION_URL = f"{IADELIBERATIONS_URL}/waremme"
 
 # "imio.smartweb.SectionContact",
 # "imio.smartweb.SectionEvents",
@@ -73,6 +77,21 @@ def get_json(json_filename):
     ) as json_file:
         json_procedures_raw_mock = json.load(json_file)
         return json_procedures_raw_mock
+
+
+def set_iadeliberations_institution(mocker):
+    """Set the iA.Delib institution of the site, as the control panel does.
+
+    The registry accepts only an institution that iA.Delib lists: `mocker`, a
+    requests_mock Mocker, gives this list."""
+    api.portal.set_registry_record("smartweb.iadeliberations_url", IADELIBERATIONS_URL)
+    mocker.get(
+        f"{IADELIBERATIONS_URL}/@search?portal_type=Institution",
+        json=get_json("resources/json_iadeliberations_institutions.json"),
+    )
+    api.portal.set_registry_record(
+        "smartweb.iadeliberations_institution", INSTITUTION_URL
+    )
 
 
 def get_html(html_filename):

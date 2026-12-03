@@ -85,9 +85,7 @@ class EventsView(CarouselOrTableSectionView, HashableJsonSectionView):
             end = item["end"] and parse(item["end"]).astimezone(BRUSSELS_TZ) or None
             date_dict = {"start": start, "end": end}
             modified_hash = hash_md5(item["modified"])
-            category = get_card_category(
-                item, self.context.show_categories_or_topics
-            )
+            category = get_card_category(item, self.context.show_categories_or_topics)
             dict_item = {
                 "uid": item_uid,
                 "title": item["title"],

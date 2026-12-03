@@ -3,6 +3,8 @@ from DateTime import DateTime
 from imio.smartweb.core.contents import IPublication
 from imio.smartweb.core.contents.sections.views import SectionView
 from imio.smartweb.core.tests.utils import get_json
+from imio.smartweb.core.tests.utils import INSTITUTION_URL
+from imio.smartweb.core.tests.utils import set_iadeliberations_institution
 from imio.smartweb.core.testing import IMIO_SMARTWEB_CORE_INTEGRATION_TESTING
 from imio.smartweb.core.testing import ImioSmartwebTestCase
 from plone import api
@@ -169,3 +171,56 @@ class TestIADeliberations(ImioSmartwebTestCase):
         self.assertGreater(self.page.modified(), past)
         brain = api.content.find(UID=self.page.UID())[0]
         self.assertEqual(brain.modified, self.page.modified())
+
+    def searchable_text_uids(self, text):
+        return {brain.UID for brain in api.content.find(SearchableText=text)}
+
+    def add_timestamped_publications_section(self, publications):
+        return api.content.create(
+            container=self.page,
+            type="imio.smartweb.SectionTimestampedPublications",
+            title="Publications",
+            related_timestamped_publications=[
+                item["UID"] for item in publications["items"]
+            ],
+        )
+
+    @requests_mock.Mocker()
+    def test_store_timestamped_publications_titles(self, m):
+        set_iadeliberations_institution(m)
+        publications = get_json("resources/json_iadeliberations_publications.json")
+        m.get(f"{INSTITUTION_URL}/@search?portal_type=Publication", json=publications)
+        section = self.add_timestamped_publications_section(publications)
+        # iA.Delib gives only what the section shows: 3 x 2 published items
+        self.assertEqual(m.last_request.qs["review_state"], ["published"])
+        self.assertEqual(m.last_request.qs["sort_limit"], ["6"])
+        page_and_section = {self.page.UID(), section.UID()}
+        # "Règlement relatif à la gestion du parc sauvage des chats" is shown
+        self.assertEqual(self.searchable_text_uids("chats"), page_and_section)
+        # "Test Oupeye - Ordonnance de Police TITRE" is the 7th: not shown
+        self.assertEqual(self.searchable_text_uids("Oupeye"), set())
+
+        # the title changes in iA.Delib
+        publications["items"][1]["title"] = "Règlement sur les chiens errants"
+        m.get(f"{INSTITUTION_URL}/@search?portal_type=Publication", json=publications)
+        modified(section)
+        self.assertEqual(self.searchable_text_uids("chats"), set())
+        self.assertEqual(self.searchable_text_uids("errants"), page_and_section)
+
+        # no publication selected: the edit form stores None
+        section.related_timestamped_publications = None
+        modified(section)
+        self.assertEqual(self.searchable_text_uids("errants"), set())
+
+    @requests_mock.Mocker()
+    def test_store_timestamped_publications_titles_when_iadeliberations_fails(self, m):
+        set_iadeliberations_institution(m)
+        publications = get_json("resources/json_iadeliberations_publications.json")
+        m.get(f"{INSTITUTION_URL}/@search?portal_type=Publication", json=publications)
+        section = self.add_timestamped_publications_section(publications)
+        m.get(f"{INSTITUTION_URL}/@search?portal_type=Publication", status_code=500)
+        modified(section)
+        # the titles of the last answer stay searchable
+        self.assertEqual(
+            self.searchable_text_uids("chats"), {self.page.UID(), section.UID()}
+        )

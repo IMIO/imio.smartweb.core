@@ -3,10 +3,7 @@
 from imio.smartweb.core.contents.sections.views import CarouselOrTableSectionView
 from imio.smartweb.core.contents.sections.views import HashableJsonSectionView
 from imio.smartweb.core.utils import batch_results
-from imio.smartweb.core.utils import get_iadeliberation_institution_from_registry
-from imio.smartweb.core.utils import get_iadeliberation_json
-from imio.smartweb.core.utils import hash_md5
-from imio.smartweb.core.utils import remove_cache_key
+from imio.smartweb.core.utils import get_timestamped_publications_json
 
 
 class TimestampedPublicationsView(CarouselOrTableSectionView, HashableJsonSectionView):
@@ -14,26 +11,8 @@ class TimestampedPublicationsView(CarouselOrTableSectionView, HashableJsonSectio
 
     @property
     def items(self):
-        iadeliberation_institution = get_iadeliberation_institution_from_registry()
         max_items = self.context.nb_results_by_batch * self.context.max_nb_batches
-        selected_item = "&UID=".join(self.context.related_timestamped_publications)
-        modified_hash = hash_md5(str(self.context.modification_date))
-        params = [
-            selected_item,
-            "portal_type=Publication",
-            "fullobjects=y",
-            "metadata_fields=UID",
-            "metadata_fields=id",
-            "review_state=published",
-            "sort_on=sortable_title",
-            "metadata_fields=modified",
-            "metadata_fields=effective",
-            f"cache_key={modified_hash}",
-            f"sort_limit={max_items}",
-        ]
-        url = "{}/@search?UID={}".format(iadeliberation_institution, "&".join(params))
-        self.json_data = get_iadeliberation_json(url)
-        self.json_data = remove_cache_key(self.json_data)
+        self.json_data = get_timestamped_publications_json(self.context)
         self.refresh_modification_date()
         if self.json_data is None or len(self.json_data.get("items", [])) == 0:
             return []

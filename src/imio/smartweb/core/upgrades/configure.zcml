@@ -1355,11 +1355,25 @@
       profile="imio.smartweb.core:default"
       />
 
+  <genericsetup:upgradeSteps
+      source="1090"
+      destination="1091"
+      profile="imio.smartweb.core:default">
+    <genericsetup:upgradeStep
+        title="Do not show timestamped publications sections in search results"
+        handler=".upgrades.exclude_timestamped_publications_from_search"
+        />
+    <genericsetup:upgradeStep
+        title="Add the titles of timestamped publications to SearchableText"
+        handler=".upgrades.index_timestamped_publications_titles"
+        />
+  </genericsetup:upgradeSteps>
+
   <!-- genericsetup:upgradeStep
       title="Update SVG icon preview rows setting schema"
       description="Add SVG upload storage to smartweb.svg_icon_preview_rows rows"
-      source="1090"
-      destination="1091"
+      source="1091"
+      destination="1092"
       handler=".upgrades.add_svg_icon_preview_rows_setting"
       profile="imio.smartweb.core:default"
       /-->

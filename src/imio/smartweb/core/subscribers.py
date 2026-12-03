@@ -9,6 +9,7 @@ from imio.smartweb.core.utils import get_basic_auth_json
 from imio.smartweb.core.utils import get_ts_api_url
 
 from imio.smartweb.core.utils import get_iadeliberation_institution_from_registry
+from imio.smartweb.core.utils import get_timestamped_publications_json
 from imio.smartweb.core.utils import get_value_from_registry
 from imio.smartweb.core.utils import safe_html
 from imio.smartweb.locales import SmartwebMessageFactory as _
@@ -152,6 +153,23 @@ def added_publication(obj, event):
         obj.publication_attached_file = json_publication.get("file")
     except Exception:
         logger.error(f"Error while trying to get publication data from {url}")
+
+
+def store_timestamped_publications_titles(obj, event=None):
+    """Keep a copy of the titles of the publications that the section shows,
+    to find its page with them (see indexers.py).
+    Return False if iA.Delib does not answer."""
+    json_data = get_timestamped_publications_json(obj)
+    if json_data is None:
+        # Keep the titles of its last answer
+        return False
+    max_items = obj.nb_results_by_batch * obj.max_nb_batches
+    obj.related_timestamped_publications_titles = [
+        item["title"]
+        for item in json_data.get("items", [])[:max_items]
+        if item.get("title")
+    ]
+    return True
 
 
 def added_external_content(obj, event):
