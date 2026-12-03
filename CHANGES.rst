@@ -5,7 +5,9 @@ Changelog
 2.1.1 (unreleased)
 ------------------
 
-- Nothing changed yet.
+- Add a ``show_description`` option on links (``BlockLink``), off by default, to
+  show the link description in the table and carousel views of a links section.
+  [thomlamb]
 
 
 2.1.0 (2026-11-27)

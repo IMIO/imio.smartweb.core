@@ -610,6 +610,29 @@ class TestSections(ImioSmartwebTestCase):
         self.assertNotIn("www.perdu.com", view())
         self.assertIn('href="http://nohost/plone/page/section-links/my-link"', view())
 
+    def test_link_section_items_description(self):
+        links_section = api.content.create(
+            container=self.page,
+            type="imio.smartweb.SectionLinks",
+            title="Section links",
+        )
+        link = api.content.create(
+            container=links_section,
+            type="imio.smartweb.BlockLink",
+            title="My link",
+            description="My link description",
+        )
+        self.assertFalse(link.show_description)
+        for view_name in ("table_view", "carousel_view"):
+            links_section.setLayout(view_name)
+            view = getMultiAdapter((self.page, self.request), name="full_view")
+            self.assertNotIn("My link description", view())
+        link.show_description = True
+        for view_name in ("table_view", "carousel_view"):
+            links_section.setLayout(view_name)
+            view = getMultiAdapter((self.page, self.request), name="full_view")
+            self.assertIn("My link description", view())
+
     def test_background_style(self):
         section = api.content.create(
             container=self.page,

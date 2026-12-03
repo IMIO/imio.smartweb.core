@@ -93,7 +93,7 @@
                       <p tal:content="item/subtitle"></p>
                     </div>
                     <div class="swiper_description"
-                         tal:condition="context/show_items_description | nothing">
+                         tal:condition="python: getattr(context, 'show_items_description', False) or item.get('show_description', False)">
                       <p tal:content="structure item/description" />
                     </div>
                   </a>

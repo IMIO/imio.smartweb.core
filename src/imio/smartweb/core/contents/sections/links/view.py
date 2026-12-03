@@ -39,6 +39,7 @@ class LinksView(CarouselOrTableSectionView):
                 {
                     "title": item.title,
                     "description": item.description,
+                    "show_description": item.show_description,
                     "url": url,
                     "icon": icon,
                     "has_icon": has_icon,

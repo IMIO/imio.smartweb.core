@@ -19,6 +19,12 @@ class IBlockLink(ILink):
 
     description = schema.Text(title=_("Description"), required=False)
 
+    show_description = schema.Bool(
+        title=_("Show description"),
+        required=False,
+        default=False,
+    )
+
     remoteUrl = LinkField(title=_("URL"), required=True)
 
     image = NamedBlobImage(title=_("Image"), required=False)
