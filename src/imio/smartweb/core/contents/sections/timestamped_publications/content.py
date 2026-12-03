@@ -65,3 +65,7 @@ class SectionTimestampedPublications(Section):
     # only common table view / don't need common carousel view
     manage_display = False
     show_items_date = True
+    # The schema keeps only the UIDs of the publications: their titles live in
+    # iA.Delib. subscribers.store_timestamped_publications_titles keeps a copy
+    # of them for SearchableText.
+    related_timestamped_publications_titles = ()

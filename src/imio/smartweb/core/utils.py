@@ -316,6 +316,34 @@ def get_iadeliberation_json(url):
     return json
 
 
+def get_timestamped_publications_json(section):
+    """Ask iA.Delib for the publications that a timestamped publications
+    section shows to visitors"""
+    if not section.related_timestamped_publications:
+        # No publication selected (the edit form then stores None): there is
+        # nothing to ask iA.Delib, the section shows only its title
+        return {"items": []}
+    iadeliberation_institution = get_iadeliberation_institution_from_registry()
+    max_items = section.nb_results_by_batch * section.max_nb_batches
+    selected_item = "&UID=".join(section.related_timestamped_publications)
+    modified_hash = hash_md5(str(section.modification_date))
+    params = [
+        selected_item,
+        "portal_type=Publication",
+        "fullobjects=y",
+        "metadata_fields=UID",
+        "metadata_fields=id",
+        "review_state=published",
+        "sort_on=sortable_title",
+        "metadata_fields=modified",
+        "metadata_fields=effective",
+        f"cache_key={modified_hash}",
+        f"sort_limit={max_items}",
+    ]
+    url = "{}/@search?UID={}".format(iadeliberation_institution, "&".join(params))
+    return remove_cache_key(get_iadeliberation_json(url))
+
+
 def get_iaideabox_json(url):
     user = api.portal.get_registry_record("smartweb.iaideabox_api_username")
     pwd = api.portal.get_registry_record("smartweb.iaideabox_api_password")

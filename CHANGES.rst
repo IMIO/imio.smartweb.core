@@ -5,6 +5,14 @@ Changelog
 2.1.1 (unreleased)
 ------------------
 
+- The site search finds a page with the titles of its timestamped publications.
+  The search results do not show the timestamped publications section.
+  [boulch]
+
+- Fix the "Error in section" message on a timestamped publications section
+  without publications. The section shows only its title.
+  [boulch]
+
 - Add a ``show_description`` option on links (``BlockLink``), off by default, to
   show the link description in the table and carousel views of a links section.
   [thomlamb]

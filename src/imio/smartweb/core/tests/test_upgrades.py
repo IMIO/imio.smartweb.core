@@ -2,13 +2,24 @@
 
 from imio.smartweb.core.testing import IMIO_SMARTWEB_CORE_INTEGRATION_TESTING
 from imio.smartweb.core.testing import ImioSmartwebTestCase
+from imio.smartweb.core.tests.utils import get_json
+from imio.smartweb.core.tests.utils import INSTITUTION_URL
+from imio.smartweb.core.tests.utils import set_iadeliberations_institution
 from imio.smartweb.core.upgrades.upgrades import add_campaignview_to_displayed_types
+from imio.smartweb.core.upgrades.upgrades import (
+    exclude_timestamped_publications_from_search,
+)
 from imio.smartweb.core.upgrades.upgrades import index_taxonomy_labels
+from imio.smartweb.core.upgrades.upgrades import (
+    index_timestamped_publications_titles,
+)
 from imio.smartweb.core.upgrades.upgrades import migrate_section_default_width
 from plone import api
 from plone.app.testing import setRoles
 from plone.app.testing import TEST_USER_ID
 from Products.CMFCore.indexing import processQueue
+
+import requests_mock
 
 
 class TestUpgrades(ImioSmartwebTestCase):
@@ -129,3 +140,43 @@ class TestUpgrades(ImioSmartwebTestCase):
         catalog = api.portal.get_tool("portal_catalog")
         self.assertEqual(len(catalog(taxonomy_page_category="emploi")), 1)
         index_taxonomy_labels(self.portal)
+
+    def test_exclude_timestamped_publications_from_search(self):
+        portal_type = "imio.smartweb.SectionTimestampedPublications"
+        types_not_searched = api.portal.get_registry_record("plone.types_not_searched")
+        api.portal.set_registry_record(
+            "plone.types_not_searched",
+            tuple(t for t in types_not_searched if t != portal_type),
+        )
+        exclude_timestamped_publications_from_search(self.portal)
+        exclude_timestamped_publications_from_search(self.portal)
+        types_not_searched = api.portal.get_registry_record("plone.types_not_searched")
+        self.assertEqual(
+            [t for t in types_not_searched if t == portal_type], [portal_type]
+        )
+
+    @requests_mock.Mocker()
+    def test_index_timestamped_publications_titles(self, m):
+        page = api.content.create(
+            container=self.portal,
+            type="imio.smartweb.Page",
+            title="My page",
+        )
+        # a section added before its publications titles were indexed
+        section = api.content.create(
+            container=page,
+            type="imio.smartweb.SectionTimestampedPublications",
+            title="Publications",
+            related_timestamped_publications=["8ea91c2b830b486fb4f78b6a91cee882"],
+        )
+        self.assertEqual(len(api.content.find(SearchableText="chats")), 0)
+        set_iadeliberations_institution(m)
+        m.get(
+            f"{INSTITUTION_URL}/@search?portal_type=Publication",
+            json=get_json("resources/json_iadeliberations_publications.json"),
+        )
+        index_timestamped_publications_titles(self.portal)
+        self.assertEqual(
+            {brain.UID for brain in api.content.find(SearchableText="chats")},
+            {page.UID(), section.UID()},
+        )
