@@ -171,6 +171,12 @@ class TestUpgrades(ImioSmartwebTestCase):
         )
         self.assertEqual(len(api.content.find(SearchableText="chats")), 0)
         set_iadeliberations_institution(m)
+        m.get(f"{INSTITUTION_URL}/@search?portal_type=Publication", status_code=500)
+        with self.assertLogs("imio.smartweb.core", level="WARNING") as logs:
+            index_timestamped_publications_titles(self.portal)
+        self.assertIn(section.absolute_url(), "\n".join(logs.output))
+        self.assertEqual(len(api.content.find(SearchableText="chats")), 0)
+        # iA.Delib answers again: run the upgrade step again, as the log asks
         m.get(
             f"{INSTITUTION_URL}/@search?portal_type=Publication",
             json=get_json("resources/json_iadeliberations_publications.json"),

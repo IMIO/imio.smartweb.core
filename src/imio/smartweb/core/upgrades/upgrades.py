@@ -427,9 +427,23 @@ def index_timestamped_publications_titles(context):
     brains = api.content.find(
         portal_type="imio.smartweb.SectionTimestampedPublications"
     )
+    failures = 0
     for brain in brains:
         section = brain.getObject()
-        store_timestamped_publications_titles(section)
+        if not store_timestamped_publications_titles(section):
+            failures += 1
+            logger.warning(
+                f"iA.Delib did not answer: publications titles of "
+                f"{section.absolute_url()} are not indexed"
+            )
+            continue
         section.reindexObject(idxs=["SearchableText"])
         aq_parent(section).reindexObject(idxs=["SearchableText"])
-    logger.info(f"Indexed publications titles of {len(brains)} sections")
+    logger.info(f"Indexed publications titles of {len(brains) - failures} sections")
+    if failures:
+        # Viewing their pages does not repair them: the view stores the titles
+        # again only when the publications change in iA.Delib
+        logger.warning(
+            f"iA.Delib did not answer for {failures} sections: run this upgrade "
+            f"step again to index their publications titles"
+        )

@@ -157,17 +157,19 @@ def added_publication(obj, event):
 
 def store_timestamped_publications_titles(obj, event=None):
     """Keep a copy of the titles of the publications that the section shows,
-    to find its page with them (see indexers.py)"""
+    to find its page with them (see indexers.py).
+    Return False if iA.Delib does not answer."""
     json_data = get_timestamped_publications_json(obj)
     if json_data is None:
-        # iA.Delib does not answer: keep the titles of its last answer
-        return
+        # Keep the titles of its last answer
+        return False
     max_items = obj.nb_results_by_batch * obj.max_nb_batches
     obj.related_timestamped_publications_titles = [
         item["title"]
         for item in json_data.get("items", [])[:max_items]
         if item.get("title")
     ]
+    return True
 
 
 def added_external_content(obj, event):
