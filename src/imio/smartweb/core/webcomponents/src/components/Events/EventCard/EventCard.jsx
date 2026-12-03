@@ -2,7 +2,7 @@ import React from "react";
 import moment from "moment-timezone";
 import { Translate, Translator } from "react-translated";
 
-const ContactCard = ({ item, showCategoriesOrTopics, contextAuthenticatedUser }) => {
+const ContactCard = ({ item, contextAuthenticatedUser }) => {
     moment.locale("be");
     const title = item.title && item.title;
     const start = moment.tz(item.start, "Europe/Brussels").format("DD-MM-YYYY");
@@ -65,21 +65,8 @@ const ContactCard = ({ item, showCategoriesOrTopics, contextAuthenticatedUser })
                         </span>
                     )}
                     <span className="r-item-title">{title}</span>
-                    {showCategoriesOrTopics === "topic" ? (
-                        item.topics &&
-                        item.topics[0] && (
-                            <span className="r-item-categorie">{item.topics[0].title}</span>
-                        )
-                    ) : showCategoriesOrTopics === "category" ? (
-                        item.local_category ? (
-                            <span className="r-item-categorie">{item.local_category.title}</span>
-                        ) : (
-                            item.category && (
-                                <span className="r-item-categorie">{item.category.title}</span>
-                            )
-                        )
-                    ) : (
-                        ""
+                    {item.card_category && (
+                        <span className="r-item-categorie">{item.card_category}</span>
                     )}
                 </div>
             </div>

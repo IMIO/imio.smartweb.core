@@ -6,6 +6,7 @@ from collective.taxonomy import PATH_SEPARATOR
 from collective.taxonomy import PRETTY_PATH_SEPARATOR
 from collective.taxonomy.interfaces import ITaxonomy
 from contextlib import contextmanager
+from imio.smartweb.common.utils import translate_vocabulary_term
 from imio.smartweb.core.contents import IFolder
 from more_itertools import chunked
 from plone import api
@@ -110,6 +111,28 @@ def get_wca_token(client_id, client_secret):
     response = requests.post(sso_apps_url, headers=headers, data=payload, timeout=10)
     id_token = response.json().get("id_token")
     return "Bearer {0}".format(id_token)
+
+
+def get_card_category(item, show_categories_or_topics):
+    """Label shown on a remote item card, from its catalog metadata.
+
+    ``local_category`` is usually a plain string but some authentic sources
+    still send a ``{token, title}`` dict. ``topics`` only holds tokens.
+    """
+    if show_categories_or_topics == "category":
+        local_category = item.get("local_category")
+        if local_category:
+            if isinstance(local_category, str):
+                return local_category
+            return local_category.get("title", "")
+        return item.get("category_title") or ""
+    if show_categories_or_topics == "topic":
+        topics = item.get("topics")
+        if topics:
+            return translate_vocabulary_term(
+                "imio.smartweb.vocabulary.Topics", topics[0]
+            )
+    return ""
 
 
 def hash_md5(text):

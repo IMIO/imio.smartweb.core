@@ -9,7 +9,6 @@ const ContactList = ({
     onChange,
     isMore,
     onHover,
-    showCategoriesOrTopics,
     contextAuthenticatedUser,
 }) => {
     const { scrollPos, updateScrollPos } = useContext(ScrollContext);
@@ -107,7 +106,6 @@ const ContactList = ({
                         ></Link>
                         <EventCard
                             item={item}
-                            showCategoriesOrTopics={showCategoriesOrTopics}
                             key={item.created}
                             contextAuthenticatedUser={contextAuthenticatedUser}
                         />

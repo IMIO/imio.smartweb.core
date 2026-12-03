@@ -2,11 +2,11 @@
 
 from datetime import date
 from dateutil.parser import parse
-from imio.smartweb.common.utils import translate_vocabulary_term
 from imio.smartweb.core.config import EVENTS_URL
 from imio.smartweb.core.contents.sections.views import CarouselOrTableSectionView
 from imio.smartweb.core.contents.sections.views import HashableJsonSectionView
 from imio.smartweb.core.utils import batch_results
+from imio.smartweb.core.utils import get_card_category
 
 # TODO ?
 # from imio.smartweb.core.utils import get_events_auth_header
@@ -85,22 +85,9 @@ class EventsView(CarouselOrTableSectionView, HashableJsonSectionView):
             end = item["end"] and parse(item["end"]).astimezone(BRUSSELS_TZ) or None
             date_dict = {"start": start, "end": end}
             modified_hash = hash_md5(item["modified"])
-            category = ""
-            if self.context.show_categories_or_topics == "category":
-                if "local_category" in item and item.get("local_category") is not None:
-                    local_category = item.get("local_category")
-                    category = (
-                        local_category
-                        if isinstance(local_category, str)
-                        else local_category.get("title", "")
-                    )
-                else:
-                    category = item.get("category_title", "")
-            elif self.context.show_categories_or_topics == "topic":
-                topic = item.get("topics") and item["topics"][0] or None
-                category = translate_vocabulary_term(
-                    "imio.smartweb.vocabulary.Topics", topic
-                )
+            category = get_card_category(
+                item, self.context.show_categories_or_topics
+            )
             dict_item = {
                 "uid": item_uid,
                 "title": item["title"],

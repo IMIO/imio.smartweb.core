@@ -33,7 +33,6 @@ export default function Events(props) {
                         displayMap={props.displayMap}
                         onlyPastEvents={props.onlyPastEvents}
                         language={props.currentLanguage}
-                        showCategoriesOrTopics={props.showCategoriesOrTopics}
                         contextAuthenticatedUser={props.contextAuthenticatedUser}
                         navRootUrl={props.navRootUrl}
                     />
@@ -146,7 +145,6 @@ function EventsView(props) {
                 itemsArray={itemsArray}
                 isMore={isMore}
                 onHover={hoverID}
-                showCategoriesOrTopics={props.showCategoriesOrTopics}
                 contextAuthenticatedUser={props.contextAuthenticatedUser}
             />
         );

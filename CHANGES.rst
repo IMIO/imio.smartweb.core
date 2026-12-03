@@ -9,6 +9,12 @@ Changelog
   show the link description in the table and carousel views of a links section.
   [thomlamb]
 
+- Fix the category / topic never shown on events cards of the React agenda view:
+  since WEB-4234 (no ``fullobjects``) the agenda sends bare tokens, so the
+  ``@events`` endpoint now resolves the label (``card_category``) server-side,
+  sharing its logic with the events section.
+  [thomlamb]
+
 
 2.1.0 (2026-11-27)
 ------------------

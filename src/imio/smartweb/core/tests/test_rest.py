@@ -453,6 +453,7 @@ class SectionsFunctionalTest(ImioSmartwebTestCase):
             "metadata_fields=open_end&"
             "metadata_fields=topics&"
             "metadata_fields=category&"
+            "metadata_fields=category_title&"
             "metadata_fields=local_category&"
             "metadata_fields=iam&"
             "metadata_fields=usefull_container_id&"
@@ -490,6 +491,27 @@ class SectionsFunctionalTest(ImioSmartwebTestCase):
         url = endpoint.query_url
         self.assertNotIn("b_size=20", url)
         self.assertIn("b_size=30", url)
+
+    @requests_mock.Mocker()
+    def test_events_card_category(self, m):
+        # Without fullobjects, the agenda sends category and topics as bare
+        # tokens: the endpoint resolves the label displayed on React cards.
+        self.rest_events.selected_agenda = "64f4cbee9a394a018a951f6d94452914"
+        endpoint = EventsEndpoint(self.rest_events, self.request)
+        m.get(endpoint.query_url, text=json.dumps(self.json_rest_events))
+
+        items = endpoint()["items"]
+        self.assertEqual(items[0]["card_category"], "Local Category title")
+        self.assertEqual(items[1]["card_category"], "Presse")
+
+        self.rest_events.show_categories_or_topics = "topic"
+        items = endpoint()["items"]
+        self.assertEqual(items[0]["card_category"], "Education")
+        self.assertEqual(items[1]["card_category"], "")
+
+        self.rest_events.show_categories_or_topics = ""
+        items = endpoint()["items"]
+        self.assertEqual(items[0]["card_category"], "")
 
     def test_render_rest_events(self):
         view = queryMultiAdapter((self.rest_events, self.request), name="view")
