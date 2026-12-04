@@ -4,6 +4,8 @@ from collective.instancebehavior.interfaces import IInstanceBehaviorAssignableCo
 from imio.smartweb.core.contents import IPages
 from imio.smartweb.core.contents import Pages
 from imio.smartweb.locales import SmartwebMessageFactory as _
+from plone.app.z3cform.widgets.select import AjaxSelectFieldWidget
+from plone.autoform import directives
 from plone.autoform.interfaces import IFormFieldProvider
 from plone.supermodel import model
 from zope import schema
@@ -24,6 +26,11 @@ class IProcedure(IPages, model.Schema):
         default=False,
     )
 
+    directives.widget(
+        "procedure_ts",
+        AjaxSelectFieldWidget,
+        pattern_options={"dropdownCssClass": "procedure-ts-dropdown"},
+    )
     procedure_ts = schema.Choice(
         vocabulary="imio.smartweb.vocabulary.PublikProcedures",
         title=_("E-Guichet procedure"),

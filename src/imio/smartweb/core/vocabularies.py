@@ -128,31 +128,49 @@ class RemoteCampaignsVocabularyFactory:
 RemoteCampaignsVocabulary = RemoteCampaignsVocabularyFactory()
 
 
+class ProceduresVocabulary(SimpleVocabulary):
+    """E-guichet procedures, searchable by the AjaxSelectWidget of procedure_ts."""
+
+    def search(self, query):
+        """All the procedures until 3 characters are typed, then the procedures
+        whose title contains the query (case and accents ignored)."""
+        query = _norm(query)
+        if len(query) < 3:
+            return list(self)
+        return [term for term in self if query in _norm(term.title)]
+
+
+def _procedures_cachekey(method, wcs_api):
+    return (wcs_api, time() // (5 * 60))
+
+
+@ram.cache(_procedures_cachekey)
+def _get_procedures(wcs_api):
+    """(url, title) of the e-guichet procedures, cached 5 minutes. Raises when the
+    e-guichet does not answer: a failure is not cached."""
+    # sample : "https://olln-formulaires.guichet-citoyen.be/api/formdefs/"
+    url = f"{wcs_api}/formdefs/"
+    # sample : "568DGess2x8j8twv7x2Y2MApjn789xfG7jM27r399q4xSD27Jz"
+    key = get_value_from_registry("smartweb.secret_key_api")
+    response = requests.get(sign_url(url, key, "ia.smartweb"), timeout=10)
+    response.raise_for_status()
+    return tuple(
+        (elem["url"], elem["title"])
+        for elem in json.loads(response.text).get("data", [])
+    )
+
+
 class RemoteProceduresVocabularyFactory:
     def __call__(self, context=None):
-        # sample : "https://olln-formulaires.guichet-citoyen.be/api/formdefs/"
         wcs_api = get_ts_api_url("wcs")
         if not wcs_api:
             return SimpleVocabulary([])
-        url = f"{wcs_api}/formdefs/"
-        # sample : "568DGess2x8j8twv7x2Y2MApjn789xfG7jM27r399q4xSD27Jz"
-        key = get_value_from_registry("smartweb.secret_key_api")
-        orig = "ia.smartweb"
-        query_full = sign_url(url, key, orig)
         try:
-            response = requests.get(query_full, timeout=10)
-        except Exception:
+            procedures = _get_procedures(wcs_api)
+        except requests.RequestException:
             return SimpleVocabulary([])
-
-        if response.status_code != 200:
-            return SimpleVocabulary([])
-
-        json_procedures = json.loads(response.text)
-        return SimpleVocabulary(
-            [
-                SimpleTerm(value=elem["url"], title=elem["title"])
-                for elem in json_procedures.get("data", [])
-            ]
+        return ProceduresVocabulary(
+            [SimpleTerm(value=url, title=title) for url, title in procedures]
         )
 
 

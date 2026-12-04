@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 from imio.smartweb.core.contents import IProcedure
 from imio.smartweb.core.contents.pages.views import PagesView
+from imio.smartweb.core.tests.utils import clear_procedures_cache
 from imio.smartweb.core.tests.utils import get_json
 from imio.smartweb.core.testing import IMIO_SMARTWEB_CORE_INTEGRATION_TESTING
 from imio.smartweb.core.testing import ImioSmartwebTestCase
@@ -13,6 +14,7 @@ from plone.app.testing import setRoles
 from plone.app.testing import TEST_USER_ID
 from plone.app.z3cform.interfaces import IPloneFormLayer
 from plone.dexterity.browser.add import DefaultAddForm
+from plone.dexterity.browser.edit import DefaultEditForm
 from plone.dexterity.interfaces import IDexterityFTI
 from zope.component import createObject
 from zope.component import queryMultiAdapter
@@ -55,6 +57,7 @@ class TestProcedure(ImioSmartwebTestCase):
         self.json_procedures_raw_mock = get_json(
             "resources/json_procedures_raw_mock.json"
         )
+        clear_procedures_cache()
 
     def test_ct_procedure_schema(self):
         fti = queryUtility(IDexterityFTI, name="imio.smartweb.Procedure")
@@ -149,6 +152,47 @@ class TestProcedure(ImioSmartwebTestCase):
         self.assertIn(errors[0].message, "Only one procedure field can be filled !")
 
     @requests_mock.Mocker()
+    def test_procedure_ts_widget(self, m):
+        url = f"{WCS_URL}formdefs/"
+        m.get(url, text=json.dumps(self.json_procedures_raw_mock))
+        mariage_url = "https://demo-formulaires.guichet-citoyen.be/acte-de-mariage/"
+        procedure = api.content.create(
+            container=self.parent,
+            type="imio.smartweb.Procedure",
+            id="procedure",
+            procedure_ts=mariage_url,
+        )
+        request = TestRequest()
+        alsoProvides(request, IPloneFormLayer)
+        form = DefaultEditForm(procedure, request)
+        form.update()
+        widget = form.widgets["procedure_ts"]
+        self.assertIn("pat-select2", widget.klass)
+        pattern_options = json.loads(widget.attributes["data-pat-select2"])
+        self.assertEqual(pattern_options["maximumSelectionSize"], 1)
+        self.assertEqual(pattern_options["dropdownCssClass"], "procedure-ts-dropdown")
+        self.assertEqual(
+            pattern_options["initialValues"], {mariage_url: "Acte de mariage"}
+        )
+        self.assertEqual(
+            pattern_options["vocabularyUrl"],
+            "http://nohost/plone/parent_container/procedure/@@getVocabulary"
+            "?name=imio.smartweb.vocabulary.PublikProcedures&field=procedure_ts",
+        )
+
+        self.request.form.update(
+            {
+                "name": "imio.smartweb.vocabulary.PublikProcedures",
+                "field": "procedure_ts",
+                "query": "mariage",
+            }
+        )
+        results = json.loads(procedure.restrictedTraverse("@@getVocabulary")())
+        self.assertEqual(
+            results["results"], [{"id": mariage_url, "text": "Acte de mariage"}]
+        )
+
+    @requests_mock.Mocker()
     def test_procedure_viewlet(self, m):
         url = f"{WCS_URL}formdefs/"
         m.get(url, text=json.dumps(self.json_procedures_raw_mock))
@@ -217,6 +261,7 @@ class TestProcedureViewletMethods(ImioSmartwebTestCase):
         self.json_procedures_raw_mock = get_json(
             "resources/json_procedures_raw_mock.json"
         )
+        clear_procedures_cache()
         self.procedure = api.content.create(
             container=self.portal,
             type="imio.smartweb.Procedure",

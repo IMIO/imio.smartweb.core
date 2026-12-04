@@ -5,6 +5,10 @@ Changelog
 2.1.1 (unreleased)
 ------------------
 
+- WEB-4534: The "E-Guichet procedure" field of a procedure uses an AJAX Select2
+  widget. Type 3 characters or more to filter the procedures by title.
+  [boulch]
+
 - Rework the drag & drop of page sections (SortableJS, replaces ``pat-sortable``):
   a dedicated "Move" handle, every section collapsed to a compact card (title,
   real width) while dragging, a visible drop placeholder, up / down arrow keys on
