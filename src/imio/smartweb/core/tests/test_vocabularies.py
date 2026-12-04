@@ -5,6 +5,7 @@ from imio.smartweb.common.utils import get_vocabulary
 from imio.smartweb.core import config
 from imio.smartweb.core.testing import IMIO_SMARTWEB_CORE_INTEGRATION_TESTING
 from imio.smartweb.core.testing import ImioSmartwebTestCase
+from imio.smartweb.core.tests.utils import clear_procedures_cache
 from imio.smartweb.core.tests.utils import get_json
 from plone import api
 from unittest.mock import patch
@@ -16,7 +17,7 @@ import re
 import requests
 import requests_mock
 
-GUICHET_URL = "https://demo.guichet-citoyen.be/api/formdefs/"
+GUICHET_URL = "https://demo-formulaires.guichet-citoyen.be/api/formdefs/"
 
 
 class TestVocabularies(ImioSmartwebTestCase):
@@ -42,6 +43,7 @@ class TestVocabularies(ImioSmartwebTestCase):
         getUtility(
             IVocabularyFactory, "imio.smartweb.vocabulary.RemoteDirectoryEntities"
         )._cache.clear()
+        clear_procedures_cache()
 
     def test_icons(self):
         self.assertVocabularyLen("imio.smartweb.vocabulary.Icons", 64)
@@ -111,6 +113,52 @@ class TestVocabularies(ImioSmartwebTestCase):
             text=json.dumps(self.json_procedures_raw_mock),
         )
         self.assertVocabularyLen("imio.smartweb.vocabulary.PublikProcedures", 3)
+
+    @requests_mock.Mocker()
+    def test_procedure_search(self, m):
+        procedures = [
+            {
+                "url": f"https://demo-formulaires.guichet-citoyen.be/procedure-{i}/",
+                "title": f"Procedure {i}",
+            }
+            for i in range(1, 12)
+        ] + [
+            {
+                "url": "https://demo-formulaires.guichet-citoyen.be/acte-de-deces/",
+                "title": "Acte de décès",
+            },
+            {
+                "url": "https://demo-formulaires.guichet-citoyen.be/acte-de-mariage/",
+                "title": "Acte de mariage",
+            },
+        ]
+        m.get(GUICHET_URL, json={"data": procedures})
+        vocabulary = get_vocabulary("imio.smartweb.vocabulary.PublikProcedures")
+        all_titles = [procedure["title"] for procedure in procedures]
+        self.assertEqual([t.title for t in vocabulary.search("")], all_titles)
+        self.assertEqual([t.title for t in vocabulary.search("ac")], all_titles)
+        self.assertEqual(
+            [t.title for t in vocabulary.search("acte")],
+            ["Acte de décès", "Acte de mariage"],
+        )
+        self.assertEqual(
+            [t.title for t in vocabulary.search(" DECES ")], ["Acte de décès"]
+        )
+
+    @requests_mock.Mocker()
+    def test_get_procedures(self, m):
+        m.get(GUICHET_URL, status_code=404)
+        self.assertVocabularyLen("imio.smartweb.vocabulary.PublikProcedures", 0)
+
+        m.get(GUICHET_URL, text=json.dumps(self.json_procedures_raw_mock))
+        with freeze_time("2026-12-04 10:00:00"):
+            self.assertVocabularyLen("imio.smartweb.vocabulary.PublikProcedures", 3)
+            self.assertVocabularyLen("imio.smartweb.vocabulary.PublikProcedures", 3)
+        self.assertEqual(m.call_count, 2)
+
+        with freeze_time("2026-12-04 10:05:00"):
+            self.assertVocabularyLen("imio.smartweb.vocabulary.PublikProcedures", 3)
+        self.assertEqual(m.call_count, 3)
 
     @requests_mock.Mocker()
     def test_procedure_error_values(self, m):

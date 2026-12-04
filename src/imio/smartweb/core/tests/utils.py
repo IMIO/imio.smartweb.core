@@ -127,6 +127,14 @@ def clear_ram_cache():
     choose_cache("collective.taxonomy.utility.inverted_data").ramcache.invalidateAll()
 
 
+def clear_procedures_cache():
+    """The e-guichet procedures are cached 5 minutes: without this, the
+    procedures mocked by a test leak into the next tests"""
+    choose_cache(
+        "imio.smartweb.core.vocabularies._get_procedures"
+    ).ramcache.invalidateAll()
+
+
 def make_named_image(filename="plone.png"):
     path = os.path.join(os.path.dirname(__file__), f"resources/{filename}")
     with open(path, "rb") as f:
