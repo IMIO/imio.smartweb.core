@@ -9,6 +9,7 @@
   "author": "iMio",
   "license": "GPLv2",
   "dependencies": {
+    "sortablejs": "^1.15.7",
     "webpack": "^5.75.0"
   },
   "scripts": {

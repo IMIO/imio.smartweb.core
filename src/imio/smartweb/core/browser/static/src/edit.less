@@ -6,10 +6,6 @@
   content: "\e833";
 }
 
-.pat-sortable .edit-section-container:hover {
-  cursor: move;
-}
-
 .text-editable {
   cursor: text;
 }
@@ -20,30 +16,108 @@
   }
 }
 
-.pat-sortable {
-  position: relative;
-  display: block;
+// Sections reordering (sections-sortable.js)
 
-  .sortable-section {
-    .edit-section-container:hover {
-       outline: dashed 2px #9fb7ff;
+// The "Move" handle is only useful where sections can be reordered
+.edit-section-move {
+  display: none;
+  border: none;
+  background: transparent;
+  cursor: grab;
+  touch-action: none;
+}
+
+// A section shown as a compact card: handle + title
+.compact-section-card() {
+  background: none !important;
+  margin: 0 !important;
+  padding-top: 0.25rem !important;
+  padding-bottom: 0.25rem !important;
+
+  > :not(.header-section) {
+    display: none !important;
+  }
+
+  .header-section {
+    margin: 0;
+    max-width: none;
+    border: 1px solid #c9d3f5;
+    background-color: #fff;
+  }
+
+  .edit-section-container {
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+
+    > :not(.edit-section-move) {
+      display: none;
+    }
+
+    &::after {
+      content: attr(data-section-title);
+      overflow: hidden;
+      font-weight: 600;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+  }
+}
+
+.sortable-sections {
+
+  .edit-section-move {
+    display: flex;
+  }
+
+  .section-chosen .edit-section-move {
+    cursor: grabbing;
+  }
+
+  // Compact mode, while a section is grabbed: every section becomes a small
+  // card (handle + title) keeping its real width.
+  &.sections-reordering {
+    user-select: none;
+
+    .sortable-section {
+      .compact-section-card();
+    }
+
+    // where the section will be dropped
+    .section-drop-placeholder .header-section {
+      border: 2px dashed #3c6af4;
+      background-color: #e8eeff;
+
+      .edit-section-container {
+        visibility: hidden;
+      }
     }
   }
 
-  .item-dragging {
-    position: relative;
-    outline: dashed 2px #3c6af4!important;
-    &::after {
-      content: "";
-      position: absolute;
-      top: 0;
-      left: 0;
-      width: 100%;
-      height: 100%;
-      box-shadow: rgba(50, 50, 93, 0.15) 0px 50px 100px -20px, rgba(0, 0, 0, 0.2) 0px 30px 60px -30px;
-      z-index: -999;
+  .section-saving .header-section {
+    opacity: 0.6;
+  }
 
-    }
+  // Switch between full and compact display (sections-sortable.js animates
+  // the height of the sections and the opacity of their content)
+  &.sections-animating .sortable-section {
+    overflow: hidden;
+  }
+  &.sections-reordering.sections-animating
+    .sortable-section
+    > :not(.header-section) {
+    display: revert !important;
+  }
+}
+
+// the card following the pointer (appended to the body)
+.section-dragged {
+  .compact-section-card();
+  height: auto !important; // may be built in the middle of the transition
+  opacity: 1 !important;
+
+  .header-section {
+    box-shadow: rgba(0, 0, 0, 0.25) 0 10px 30px -5px;
+    transform: rotate(-1deg);
   }
 }
 

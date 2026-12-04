@@ -34,38 +34,11 @@
   <metal:listing use-macro="context/@@listing_view/macros/content-core">
     <!-- we don't want the dl -->
     <metal:entries fill-slot="entries">
-      <tal:def tal:define="can_reorder python: checkPermission('Modify portal content', context)">
-        <script tal:condition="can_reorder">
-          $(store_order);
-          function store_order() {
-            orderedSectionsIds = [];
-            $('.sortable-section').each(function() {
-              orderedSectionsIds.push($(this).attr('data-id'));
-            });
-          };
-          function reorder($el, delta) {
-            var base_url = $('body').data('base-url');
-            var token = $('#protect-script').data('token');
-            if (delta !== 0) {
-              $.ajax({
-                url: base_url + '/@@reorder-section',
-                type: 'POST',
-                data: {
-                  _authenticator: token,
-                  delta: delta,
-                  id: $el.attr('data-id'),
-                  orderedSectionsIds: JSON.stringify(orderedSectionsIds)
-                }
-              });
-              store_order();
-            };
-            if (window.updateTextAlignmentLayout) window.updateTextAlignmentLayout();
-          };
-        </script>
-        <span class="pat-sortable row"
-              data-pat-sortable="selector:div.sortable-section;
-                                 drop:reorder;"
-              tal:omit-tag="not: can_reorder">
+      <tal:def tal:define="can_reorder view/can_reorder_sections">
+        <div class="sortable-sections row"
+             tal:attributes="data-reorder-url string:${context/absolute_url}/@@reorder-section;
+                             data-token context/@@authenticator/token"
+             tal:omit-tag="not: can_reorder">
           <metal:block use-macro="context/@@listing_view/macros/entries">
             <metal:entry fill-slot="entry" tal:condition="python: item.UID != uuid">
               <tal:def define="obj item/getObject;">
@@ -81,7 +54,7 @@
               </tal:def>
             </metal:entry>
           </metal:block>
-        </span>
+        </div>
       </tal:def>
     </metal:entries>
   </metal:listing>

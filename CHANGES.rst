@@ -9,6 +9,14 @@ Changelog
   widget. Type 3 characters or more to filter the procedures by title.
   [boulch]
 
+- Rework the drag & drop of page sections (SortableJS, replaces ``pat-sortable``):
+  a dedicated "Move" handle, every section collapsed to a compact card (title,
+  real width) while dragging, a visible drop placeholder, up / down arrow keys on
+  the handle, and a reload when the move cannot be saved (``@@reorder-section``
+  now answers 409 when the page is outdated). Sections of portal pages
+  (``PortalPage``) can no longer be reordered by drag & drop.
+  [thomlamb]
+
 - The site search finds a page with the titles of its timestamped publications.
   The search results do not show the timestamped publications section.
   [boulch]
