@@ -1,6 +1,8 @@
 # -*- coding: utf-8 -*-
 
 from Acquisition import aq_inner
+from Acquisition import aq_parent
+from imio.smartweb.core.contents import IPortalPage
 from imio.smartweb.core.contents.sections.contact.utils import get_contacts_search_url
 from imio.smartweb.core.utils import get_scale_url
 from imio.smartweb.core.interfaces import IHtmxViewUtils
@@ -20,6 +22,13 @@ from zope.component import getMultiAdapter
 from zope.interface import implementer
 
 import itertools
+
+
+def can_reorder_sections(page):
+    """Sections are reordered by drag & drop, except on portal pages"""
+    if IPortalPage.providedBy(page):
+        return False
+    return api.user.has_permission("Modify portal content", obj=page)
 
 
 @implementer(IViewWithoutLeadImage)
@@ -50,6 +59,9 @@ class PagesView(FolderView):
         if len(galleries_sections) > 0:
             add_bundle_on_request(self.request, "flexbin")
         return self.index()
+
+    def can_reorder_sections(self):
+        return can_reorder_sections(self.context)
 
     @memoize
     def get_page_contacts(self):
@@ -136,12 +148,16 @@ class PagesFullViewItem(BaseFullViewItem):
         self.can_edit_sections = api.user.has_permission(
             "Modify portal content", obj=context
         )
+        self.can_move_sections = self.can_edit_sections and can_reorder_sections(
+            aq_parent(aq_inner(context))
+        )
 
 
 class PagesFullViewItemWithoutEdit(BaseFullViewItem):
     """Page view item without sections edit tools"""
 
     can_edit_sections = False
+    can_move_sections = False
 
 
 class PagesOrderingView(OrderContentsBaseAction):
@@ -158,6 +174,9 @@ class PagesOrderingView(OrderContentsBaseAction):
             position_id = [(ordering.getObjectPosition(i), i) for i in ordered_ids]
             position_id.sort()
             if ordered_ids != [i for position, i in position_id]:
+                # The page shown to the user is outdated (sections added,
+                # deleted or moved meanwhile): tell it to reload.
+                self.request.response.setStatus(409)
                 return
         ordering.moveObjectsByDelta([id], delta, ordered_ids)
 

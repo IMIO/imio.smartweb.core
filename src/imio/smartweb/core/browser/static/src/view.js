@@ -12,7 +12,7 @@ import "./view.less";
 // tags in viewlets/htmx_js_header.pt (after a width/alignment change) and
 // contents/pages/view.pt (after a drag-and-drop reorder).
 window.updateTextAlignmentLayout = function updateTextAlignmentLayout() {
-  // NOTE: the "span.pat-sortable[data-pat-sortable]" wrapper is only
+  // NOTE: the "div.sortable-sections" wrapper is only
   // rendered for users with edit rights (contents/pages/view.pt sets
   // tal:omit-tag="not: can_reorder" on it) — for anonymous/non-editor
   // visitors it's entirely absent and .sortable-section divs are direct

@@ -20,7 +20,17 @@
 
         <span tal:replace="structure view/locking_info" />
 
-        <div class="edit-section-container sortable-handle" draggable="true">
+        <div class="edit-section-container"
+             tal:attributes="data-section-title context/Title">
+
+          <button type="button"
+                  tal:condition="can_move_sections"
+                  class="edit-section-link edit-section-move sortable-handle"
+                  title="Drag to move the section, or use the up / down arrow keys"
+                  i18n:attributes="title">
+            <i class="bi bi-arrows-move"></i>
+            <span class="edit-section-title" i18n:translate="">Move</span>
+          </button>
 
           <tal:if tal:condition="python: can_toggle_title_visibility and not collapsible_section">
             <tal:hide tal:condition="not: hide_title">

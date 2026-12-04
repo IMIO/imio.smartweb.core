@@ -247,6 +247,32 @@ class TestSections(ImioSmartwebTestCase):
         view = queryMultiAdapter((section_collection, self.request), name="table_view")
         self.assertEqual(len(view.items()), 4)
 
+    def test_sections_drag_and_drop_not_on_portal_pages(self):
+        alsoProvides(self.request, IImioSmartwebCoreLayer)
+        portal_page = api.content.create(
+            container=self.portal,
+            type="imio.smartweb.PortalPage",
+            title="Portal page",
+        )
+        for page in [self.page, portal_page]:
+            api.content.create(
+                container=page,
+                type="imio.smartweb.SectionText",
+                title="Section",
+            )
+        html = getMultiAdapter((self.page, self.request), name="full_view")()
+        self.assertIn("sortable-sections", html)
+        self.assertIn("edit-section-move", html)
+        html = getMultiAdapter((portal_page, self.request), name="full_view")()
+        self.assertNotIn("sortable-sections", html)
+        self.assertNotIn("edit-section-move", html)
+        # nor for visitors
+        api.content.transition(self.page, "publish")
+        logout()
+        html = getMultiAdapter((self.page, self.request), name="full_view")()
+        self.assertNotIn("sortable-sections", html)
+        self.assertNotIn("edit-section-move", html)
+
     def test_sections_ordering(self):
         page = api.content.create(
             container=self.portal,
@@ -280,8 +306,9 @@ class TestSections(ImioSmartwebTestCase):
         # wrong ordered sections ids
         self.request.form["orderedSectionsIds"] = '["section1", "section2"]'
         getMultiAdapter((page, self.request), name="reorder-section")()
-        # nothing changes
+        # nothing changes, and the outdated page is told so
         self.assertListEqual(page.objectIds(), ["section2", "section1"])
+        self.assertEqual(self.request.response.getStatus(), 409)
 
     def test_empty_sections(self):
         page = api.content.create(
