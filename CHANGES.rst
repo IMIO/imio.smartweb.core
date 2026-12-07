@@ -2,7 +2,7 @@ Changelog
 =========
 
 
-2.1.1 (unreleased)
+2.1.1 (2026-12-07)
 ------------------
 
 - WEB-4547: Manage the image position of text sections
