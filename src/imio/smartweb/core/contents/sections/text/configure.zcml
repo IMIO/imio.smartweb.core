@@ -44,4 +44,13 @@
       layer="imio.smartweb.core.interfaces.IImioSmartwebCoreLayer"
       />
 
+  <browser:page
+      for="imio.smartweb.core.contents.ISectionText"
+      name="saveimagealignment"
+      attribute="save_image_alignment"
+      class="imio.smartweb.core.contents.sections.text.views.TextView"
+      permission="cmf.ModifyPortalContent"
+      layer="imio.smartweb.core.interfaces.IImioSmartwebCoreLayer"
+      />
+
 </configure>

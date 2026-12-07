@@ -124,6 +124,26 @@
             </form>
           </tal:alignment>
 
+          <tal:image-alignment tal:condition="python:context.portal_type == 'imio.smartweb.SectionText' and getattr(context, 'image', None)">
+            <form class="edit-section-link edit-section-image-alignment"
+                  hx-trigger="change"
+                  hx-swap="none"
+                  tal:attributes="hx-post string:${context/absolute_url}/@@saveimagealignment">
+              <i class="bi bi-image"></i>
+              <select class="form-select select_image_alignment"
+                      title="Image alignment"
+                      i18n:attributes="title"
+                      tal:attributes="name string:select_image_alignment_${context/UID};
+                                      id string:select_image_alignment_${context/UID}">
+                <option tal:repeat="alignment view/get_image_alignments"
+                        tal:attributes="value alignment/key;
+                                        selected python:alignment['key'] == context.alignment"
+                        tal:content="alignment/value">
+                </option>
+              </select>
+            </form>
+          </tal:image-alignment>
+
           <tal:if tal:condition="python:context.portal_type in ['imio.smartweb.SectionNews', 'imio.smartweb.SectionEvents']">
             <a class="edit-section-link edit-section-refresh"
                tal:attributes="href string:${context/absolute_url}/refresh_modification_date;

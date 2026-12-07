@@ -5,6 +5,9 @@ Changelog
 2.1.1 (unreleased)
 ------------------
 
+- WEB-4547: Manage the image position of text sections
+  [thomlamb]
+
 - WEB-4534: The "E-Guichet procedure" field of a procedure uses an AJAX Select2
   widget. Type 3 characters or more to filter the procedures by title.
   [boulch]

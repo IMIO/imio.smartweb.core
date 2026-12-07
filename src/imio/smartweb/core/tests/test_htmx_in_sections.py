@@ -259,3 +259,27 @@ class TestSections(ImioSmartwebTestCase):
         # itself).
         available_sizes = {size["key"] for size in section_html_view.get_sizes}
         self.assertEqual(len(available_sizes), 6)
+
+    def test_image_alignment_of_text_section(self):
+        from imio.smartweb.core.tests.utils import make_named_image
+
+        view = queryMultiAdapter((self.page, self.request), name="full_view")
+        # no image: nothing to place
+        self.assertNotIn("@@saveimagealignment", view())
+        self.section_text.image = make_named_image()
+        html = view()
+        self.assertIn("@@saveimagealignment", html)
+        self.assertIn(f'id="select_image_alignment_{self.section_text.UID()}"', html)
+        # only text sections have an image position
+        self.assertEqual(html.count("@@saveimagealignment"), 1)
+
+        text_view = getMultiAdapter((self.section_text, self.request), name="view")
+        name = f"select_image_alignment_{self.section_text.UID()}"
+        self.request.form[name] = "top"
+        self.assertEqual(json.loads(text_view.save_image_alignment)["id"], "top")
+        self.assertEqual(self.section_text.alignment, "top")
+        # unknown values are ignored
+        self.request.form[name] = "middle"
+        self.assertEqual(json.loads(text_view.save_image_alignment), {})
+        self.assertEqual(self.section_text.alignment, "top")
+        self.assertIn("figure-top", view())

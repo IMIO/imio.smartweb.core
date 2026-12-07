@@ -123,6 +123,24 @@ document.addEventListener("DOMContentLoaded", function() {
             if (window.updateTextAlignmentLayout) window.updateTextAlignmentLayout();
         });
     });
+
+    /**
+      Manage the image position of text sections (top / bottom / left / right):
+      swap the "figure-<position>" class of the section body.
+    */
+    var imagePositions = ["left", "right", "top", "bottom"];
+    document.querySelectorAll(".edit-section-container form.edit-section-image-alignment").forEach(function(form) {
+        form.addEventListener("htmx:afterRequest", function(event) {
+            var response = JSON.parse(event.detail.xhr.response);
+            if (!response.id) return;
+            var body = form.closest(".sortable-section").querySelector(".body-section");
+            if (!body) return;
+            imagePositions.forEach(function(position) {
+                body.classList.remove("figure-" + position);
+            });
+            body.classList.add("figure-" + response.id);
+        });
+    });
 });
   </script>
 </tal:cond>

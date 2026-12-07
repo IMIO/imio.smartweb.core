@@ -1,10 +1,15 @@
 # -*- coding: utf-8 -*-
 
 from Acquisition import aq_inner
+from imio.smartweb.common.utils import get_vocabulary
+from imio.smartweb.common.utils import translate_vocabulary_term
 from imio.smartweb.core.utils import can_edit_content
 from imio.smartweb.core.utils import get_scale_url
 from imio.smartweb.core.utils import release_lock
 from imio.smartweb.core.contents.sections.views import SectionView
+from imio.smartweb.core.utils import reindexParent
+from imio.smartweb.locales import SmartwebMessageFactory as _
+from plone import api
 from plone.app.contenttypes.behaviors.richtext import IRichTextBehavior
 from plone.app.textfield.value import RichTextValue
 from plone.app.z3cform.widgets.richtext import get_tinymce_options
@@ -18,6 +23,29 @@ class TextView(SectionView):
     def get_scale_url(self, item):
         scale = getattr(item, "image_scale", "section_text")
         return get_scale_url(item, self.request, "image", scale)
+
+    @property
+    def get_image_alignments(self):
+        voc = get_vocabulary("imio.smartweb.vocabulary.Alignment")
+        return [{"key": t.token, "value": _(t.title)} for t in voc]
+
+    @property
+    def save_image_alignment(self):
+        alignment = self.request.form.get(
+            f"select_image_alignment_{self.context.UID()}"
+        )
+        voc = get_vocabulary("imio.smartweb.vocabulary.Alignment")
+        if alignment not in voc:
+            return json.dumps({})
+        context = aq_inner(self.context)
+        context.alignment = alignment
+        context.reindexObject()
+        reindexParent(context)
+        current_lang = api.portal.get_current_language()[:2]
+        alignment_txt = translate_vocabulary_term(
+            "imio.smartweb.vocabulary.Alignment", alignment, current_lang
+        )
+        return json.dumps({"id": alignment, "title": alignment_txt})
 
 
 class InlineEditView(TextView):
