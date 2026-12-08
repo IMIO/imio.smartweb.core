@@ -57,7 +57,9 @@ class ContentStatusHistoryView(base.ContentStatusHistoryView):
     ):
         # The publisher passes the form to these arguments by name: keep them.
         if self.saves(workflow_action, paths):
-            self.set_dates()
+            dates = self.prepare_dates()
+            effective_date = dates["effective_date"]
+            expiration_date = dates["expiration_date"]
         return super().__call__(
             workflow_action,
             paths,
@@ -78,30 +80,32 @@ class ContentStatusHistoryView(base.ContentStatusHistoryView):
         self.validate(workflow_action=workflow_action, paths=paths)
         return not self.errors
 
-    def set_dates(self):
-        """Hand on the dates that changed, in the server's time zone.
+    def prepare_dates(self):
+        """Return the dates to hand on: those that changed, in the server's
+        time zone, else None.
 
-        content_status_modify reads them from the request, for the item and
-        for every sub-item: they are rewritten there. A date left as the form
-        showed it is blanked, like the empty field the base form sent, so that
-        it is not copied to the sub-items. An emptied date is cleared on the
-        item alone, since content_status_modify ignores an empty date.
+        The base view hands them on to content_status_modify, for the item and
+        for every sub-item. Without a date, content_status_modify reads the
+        raw field of the request: a date left as the form showed it is blanked
+        there, like the empty field the base form sent, so that it is not
+        copied to the sub-items. An emptied date is cleared on the item alone,
+        since content_status_modify ignores an empty date.
         """
+        dates = dict.fromkeys(DATE_SETTERS)
         typed, errors = self.dates_form.extractData()
         if errors:
-            return
+            return dates
         shown = self.dates_form.getContent()
         for name, setter in DATE_SETTERS.items():
             date = typed[name]
-            key = self.dates_form.widgets[name].name
             if date == shown[name]:
-                self.request.form[key] = ""
+                self.request.form[self.dates_form.widgets[name].name] = ""
             elif date is None:
-                self.request.form[key] = ""
                 getattr(self.context, setter)(None)
             else:
-                # Read like the edit form does (plone.app.dexterity's
+                # The DateTime the edit form stores (plone.app.dexterity's
                 # DCFieldProperty): in the server's time zone.
-                self.request.form[key] = DateTime(
+                dates[name] = DateTime(
                     date.year, date.month, date.day, date.hour, date.minute
-                ).ISO8601()
+                )
+        return dates
