@@ -127,6 +127,15 @@
       />
   <!-- END Custom edit view -->
 
+  <!-- WEB-4550: the "State > Advanced" form shows and saves the item's dates -->
+  <browser:page
+      name="content_status_history"
+      for="*"
+      class=".content_status_history.ContentStatusHistoryView"
+      permission="cmf.ModifyPortalContent"
+      layer="imio.smartweb.core.interfaces.IImioSmartwebCoreLayer"
+      />
+
   <browser:page
       name="has_gdpr_text"
       for="*"
