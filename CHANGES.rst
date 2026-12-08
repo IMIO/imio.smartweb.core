@@ -5,7 +5,12 @@ Changelog
 2.1.3 (unreleased)
 ------------------
 
-- Nothing changed yet.
+- WEB-4550: The "State > Advanced" form (``content_status_history``) shows the
+  dates of the item, and saves a typed date in the server's time zone, as the
+  edit form does: plone.app.content 5.0.1 read it as UTC, one hour late in
+  Brussels. An emptied date is cleared; a date left as shown is not copied to
+  the sub-items. Remove the override once plone.app.content fixes it.
+  [boulch]
 
 
 2.1.2 (2026-12-08)
