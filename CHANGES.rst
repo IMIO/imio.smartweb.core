@@ -5,7 +5,15 @@ Changelog
 2.1.2 (unreleased)
 ------------------
 
-- Nothing changed yet.
+- Fix a 500 (``TypeError: unhashable type: 'dict'``) on the event detail of the
+  React agenda view when the agenda shows topics: with ``fullobjects`` the
+  remote sends topics as ``{token, title}`` dicts, not bare tokens.
+  [thomlamb]
+
+- Fix "None" in "Show category or topic" (events and news views and sections):
+  the option could not be saved ("Required input is missing") because its token
+  was empty on a required field. Its token is now ``none``.
+  [thomlamb]
 
 
 2.1.1 (2026-12-07)

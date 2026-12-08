@@ -117,7 +117,8 @@ def get_card_category(item, show_categories_or_topics):
     """Label shown on a remote item card, from its catalog metadata.
 
     ``local_category`` is usually a plain string but some authentic sources
-    still send a ``{token, title}`` dict. ``topics`` only holds tokens.
+    still send a ``{token, title}`` dict. ``topics`` holds tokens, or
+    ``{token, title}`` dicts with ``fullobjects`` (detail view).
     """
     if show_categories_or_topics == "category":
         local_category = item.get("local_category")
@@ -129,9 +130,10 @@ def get_card_category(item, show_categories_or_topics):
     if show_categories_or_topics == "topic":
         topics = item.get("topics")
         if topics:
-            return translate_vocabulary_term(
-                "imio.smartweb.vocabulary.Topics", topics[0]
-            )
+            topic = topics[0]
+            if isinstance(topic, dict):
+                topic = topic.get("token")
+            return translate_vocabulary_term("imio.smartweb.vocabulary.Topics", topic)
     return ""
 
 

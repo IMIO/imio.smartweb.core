@@ -202,7 +202,7 @@ class CategoriesDisplayVocabularyFactory:
         values = [
             ("category", _("Category")),
             ("topic", _("Topic")),
-            ("", _("None")),
+            ("none", _("None")),
         ]
         terms = [
             SimpleVocabulary.createTerm(value[0], value[0], value[1])

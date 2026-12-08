@@ -3,6 +3,7 @@
 from base64 import b64encode
 from freezegun import freeze_time
 from imio.smartweb.core import config
+from imio.smartweb.core.behaviors.categorization import ICategoryDisplay
 from imio.smartweb.core.contents.rest.base import BaseEndpoint
 from imio.smartweb.core.contents.rest.directory.endpoint import DirectoryEndpoint
 from imio.smartweb.core.contents.rest.directory.endpoint import DirectoryFiltersEndpoint
@@ -13,6 +14,7 @@ from imio.smartweb.core.testing import ImioSmartwebTestCase
 from imio.smartweb.core.tests.utils import FakeResponse
 from imio.smartweb.core.tests.utils import get_json
 from imio.smartweb.core.tests.utils import make_named_image
+from imio.smartweb.core.utils import get_card_category
 from plone import api
 from plone.app.testing import setRoles
 from plone.app.testing import TEST_USER_ID
@@ -509,7 +511,11 @@ class SectionsFunctionalTest(ImioSmartwebTestCase):
         self.assertEqual(items[0]["card_category"], "Education")
         self.assertEqual(items[1]["card_category"], "")
 
-        self.rest_events.show_categories_or_topics = ""
+        # With fullobjects (detail view), topics are {token, title} dicts
+        item = {"topics": [{"token": "education", "title": "Education"}]}
+        self.assertEqual(get_card_category(item, "topic"), "Education")
+
+        self.rest_events.show_categories_or_topics = "none"
         items = endpoint()["items"]
         self.assertEqual(items[0]["card_category"], "")
 
@@ -655,9 +661,9 @@ class SectionsFunctionalTest(ImioSmartwebTestCase):
         rest_events.show_categories_or_topics = "topic"
         view = queryMultiAdapter((rest_events, self.request), name="view")
         self.assertIn('show-categories-or-topics="topic"', view())
-        rest_events.show_categories_or_topics = ""
+        rest_events.show_categories_or_topics = "none"
         view = queryMultiAdapter((rest_events, self.request), name="view")
-        self.assertIn('show-categories-or-topics=""', view())
+        self.assertIn('show-categories-or-topics="none"', view())
         rest_news = api.content.create(
             container=self.portal,
             type="imio.smartweb.NewsView",
@@ -671,9 +677,15 @@ class SectionsFunctionalTest(ImioSmartwebTestCase):
         rest_news.show_categories_or_topics = "topic"
         view = queryMultiAdapter((rest_news, self.request), name="view")
         self.assertIn('show-categories-or-topics="topic"', view())
-        rest_news.show_categories_or_topics = ""
+        rest_news.show_categories_or_topics = "none"
         view = queryMultiAdapter((rest_news, self.request), name="view")
-        self.assertIn('show-categories-or-topics=""', view())
+        self.assertIn('show-categories-or-topics="none"', view())
+
+    def test_show_categories_or_topics_none_is_valid(self):
+        # The field is required: "None" needs a non-empty token, or the edit
+        # form refuses it ("Required input is missing").
+        field = ICategoryDisplay["show_categories_or_topics"].bind(self.rest_events)
+        field.validate("none")
 
     @patch("imio.smartweb.core.rest.authentic_sources.requests.request")
     @patch("imio.smartweb.core.rest.authentic_sources.get_default_view_url")
