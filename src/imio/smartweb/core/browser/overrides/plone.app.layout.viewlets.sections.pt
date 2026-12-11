@@ -15,6 +15,19 @@
         <ul class="navbar-nav" id="portal-globalnav" role="menubar">
           <navtree tal:replace="structure python:view.render_globalnav()" />
         </ul>
+        <tal:comment replace="nothing">
+          Minisite: link back to the portal, outside the menu list (it is not
+          a section of the minisite). Hidden by default (view.less): the theme
+          shows it on mobile instead of the .to-portal bar above the header.
+          getattr: this override also applies to Plone's own
+          GlobalSectionsViewlet, which has no portal_link.
+        </tal:comment>
+        <a class="to-portal-menu"
+           tal:define="portal_link python:getattr(view, 'portal_link', None)"
+           tal:condition="portal_link"
+           tal:attributes="href portal_link/url"
+           i18n:domain="imio.smartweb"
+           i18n:translate="">Go to <span i18n:name="url" tal:replace="portal_link/hostname">maville.be</span><i i18n:name="icon" class="bi bi-arrow-right-short portal-link-arrow" aria-hidden="true"></i></a>
       </div>
     </div>
   </nav>

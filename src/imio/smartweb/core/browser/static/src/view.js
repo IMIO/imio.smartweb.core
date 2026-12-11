@@ -271,7 +271,11 @@ document.addEventListener("DOMContentLoaded", function () {
 
   function moveHeaderActions() {
     if (window.innerWidth <= 991) {
-      if (!target.contains(headerActions)) target.appendChild(headerActions);
+      // Before the minisite's "Go to ..." link, which stays last
+      // (no link: insertBefore(..., null) appends, as before).
+      const portalLink = target.querySelector(".to-portal-menu");
+      if (!target.contains(headerActions))
+        target.insertBefore(headerActions, portalLink);
     } else {
       if (headerActions.parentNode !== originalParent) {
         if (nextSibling && nextSibling.parentNode === originalParent) {

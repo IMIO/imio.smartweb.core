@@ -12,6 +12,14 @@ Changelog
   the sub-items. Remove the override once plone.app.content fixes it.
   [boulch]
 
+- Minisite: render the "Go to ..." link (``.to-portal``) a second time, at the
+  end of the menu panel (``a.to-portal-menu``, after the menu list: it is not a
+  section of the minisite). It is hidden by default; the theme shows it on
+  mobile instead of the bar above the header, which pushed the logo over the
+  menu. On mobile, ``#header-actions`` is moved into the panel before this
+  link, which stays last.
+  [thomlamb]
+
 
 2.1.2 (2026-12-08)
 ------------------

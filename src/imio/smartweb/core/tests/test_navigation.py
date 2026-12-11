@@ -6,14 +6,22 @@ from imio.smartweb.core.testing import ImioSmartwebTestCase
 from imio.smartweb.core.tests.utils import get_json
 from imio.smartweb.core.viewlets.navigation import ImprovedGlobalSectionsViewlet
 from plone import api
+from plone.app.layout.viewlets.common import GlobalSectionsViewlet
 from plone.app.testing import setRoles
 from plone.app.testing import TEST_USER_ID
 from plone.dexterity.content import ASSIGNABLE_CACHE_KEY
+from Products.Five.browser.pagetemplatefile import ViewPageTemplateFile
 from unittest.mock import patch
 from z3c.relationfield import RelationValue
 from zope.component import getMultiAdapter
 from zope.component import getUtility
 from zope.intid.interfaces import IIntIds
+
+# The menu template is a z3c.jbot override, which the test setup does not
+# apply: render it directly with the viewlet.
+SECTIONS_TEMPLATE = ViewPageTemplateFile(
+    "../browser/overrides/plone.app.layout.viewlets.sections.pt"
+)
 
 
 class TestNavigation(ImioSmartwebTestCase):
@@ -86,6 +94,42 @@ class TestNavigation(ImioSmartwebTestCase):
         self.assertEqual(len(viewlet.navtree["/plone/folder"]), 0)
         self.assertNotIn("subfolder", viewlet.render_globalnav())
         self.assertNotIn("subpage", viewlet.render_globalnav())
+
+    def test_portal_link_in_minisite_menu(self):
+        other = api.content.create(
+            container=self.portal,
+            type="imio.smartweb.Folder",
+            title="Other",
+            id="other",
+        )
+        viewlet = ImprovedGlobalSectionsViewlet(other, self.request, None, None)
+        viewlet.update()
+        self.assertIsNone(viewlet.portal_link)
+        self.assertNotIn("to-portal-menu", SECTIONS_TEMPLATE(viewlet))
+
+        view = getMultiAdapter((self.folder, self.request), name="minisite_settings")
+        view.enable()
+        page = api.content.create(
+            container=self.folder,
+            type="imio.smartweb.Page",
+            title="Page",
+            id="page",
+        )
+        viewlet = ImprovedGlobalSectionsViewlet(page, self.request, None, None)
+        viewlet.update()
+        portal_url = self.portal.absolute_url()
+        self.assertEqual(viewlet.portal_link, {"url": portal_url, "hostname": "nohost"})
+        soup = BeautifulSoup(SECTIONS_TEMPLATE(viewlet), "html.parser")
+        # in the menu panel, after the menu list: not a menu item
+        link = soup.select_one("#portal-globalnav-collapse > a.to-portal-menu")
+        self.assertEqual(link["href"], portal_url)
+        self.assertIn("nohost", link.text)
+        self.assertIsNone(soup.select_one("#portal-globalnav .to-portal-menu"))
+
+        # the override also applies to Plone's viewlet, without portal_link
+        viewlet = GlobalSectionsViewlet(page, self.request, None, None)
+        viewlet.update()
+        self.assertNotIn("to-portal-menu", SECTIONS_TEMPLATE(viewlet))
 
     @patch("imio.smartweb.core.subscribers.get_basic_auth_json")
     @patch("imio.smartweb.core.subscribers.get_value_from_registry")
