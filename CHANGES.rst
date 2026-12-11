@@ -2,7 +2,7 @@ Changelog
 =========
 
 
-2.1.3 (unreleased)
+2.1.3 (2026-12-11)
 ------------------
 
 - WEB-4550: The "State > Advanced" form (``content_status_history``) shows the
