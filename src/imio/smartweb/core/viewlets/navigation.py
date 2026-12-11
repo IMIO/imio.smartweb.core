@@ -2,6 +2,7 @@
 
 from imio.smartweb.core.behaviors.minisite import IImioSmartwebMinisite
 from imio.smartweb.core.behaviors.subsite import IImioSmartwebSubsite
+from imio.smartweb.core.viewlets.minisite import get_hostname
 from imio.smartweb.locales import SmartwebMessageFactory as _
 from plone import api
 from plone.app.layout.viewlets.common import escape
@@ -40,6 +41,18 @@ class ImprovedGlobalSectionsViewlet(GlobalSectionsViewlet):
     @memoize
     def nav_root(self):
         return api.portal.get_navigation_root(self.context)
+
+    @property
+    @memoize
+    def portal_link(self):
+        """Link back to the portal, at the end of a minisite's menu panel.
+        The theme shows it on mobile instead of the bar above the header."""
+        if not IImioSmartwebMinisite.providedBy(self.nav_root):
+            return None
+        return {
+            "url": api.portal.get().absolute_url(),
+            "hostname": get_hostname(self.context),
+        }
 
     @property
     @memoize
