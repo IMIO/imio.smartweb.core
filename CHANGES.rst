@@ -5,7 +5,10 @@ Changelog
 2.1.4 (unreleased)
 ------------------
 
-- Nothing changed yet.
+- ``get_json`` reuses one HTTP session per thread: calls to the news, agenda
+  and directory keep their connection open, instead of paying DNS, TCP and TLS
+  on each call. The session stores no cookie.
+  [remdub]
 
 
 2.1.3 (2026-12-11)

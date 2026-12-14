@@ -10,9 +10,11 @@ from imio.smartweb.core.tests.utils import rename_term
 from imio.smartweb.core.utils import all_term_labels
 from imio.smartweb.core.utils import batch_results
 from imio.smartweb.core.utils import changed_terms
+from imio.smartweb.core.utils import get_json as core_get_json
 from imio.smartweb.core.utils import get_plausible_vars
 from imio.smartweb.core.utils import get_scale_url
 from imio.smartweb.core.utils import get_ts_api_url
+from imio.smartweb.core.utils import http_session
 from imio.smartweb.core.utils import is_valid_url
 from imio.smartweb.core.utils import populate_procedure_button_text
 from imio.smartweb.core.utils import reindex_searchable_text
@@ -30,6 +32,9 @@ from plone.uuid.interfaces import IUUID
 from Products.CMFCore.indexing import processQueue
 from unittest.mock import patch
 from zope.component import getUtility
+
+import requests_mock
+import threading
 
 
 class TestUtils(ImioSmartwebTestCase):
@@ -172,6 +177,23 @@ class TestUtils(ImioSmartwebTestCase):
         labels = registry.get("smartweb.procedure_button_text")
         self.assertIsNotNone(labels)
         self.assertGreater(len(labels), 0)
+
+    def test_get_json_reuses_one_session_per_thread(self):
+        url = "https://actualites.enwallonie.be/@search_entity"
+        with requests_mock.Mocker() as m:
+            m.get(url, json={"items": []}, headers={"Set-Cookie": "foo=bar"})
+            self.assertEqual(core_get_json(url), {"items": []})
+            self.assertEqual(core_get_json(url), {"items": []})
+            # The cookie set by the first answer is not stored nor sent again
+            self.assertEqual(m.request_history[1].headers["Cookie"], "I18N_LANGUAGE=en")
+        session = http_session()
+        self.assertIs(http_session(), session)
+        self.assertEqual(len(session.cookies), 0)
+        other = []
+        thread = threading.Thread(target=lambda: other.append(http_session()))
+        thread.start()
+        thread.join()
+        self.assertIsNot(other[0], session)
 
 
 class TestTaxonomyUtils(ImioSmartwebTestCase):
