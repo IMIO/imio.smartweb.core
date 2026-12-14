@@ -2,7 +2,7 @@ Changelog
 =========
 
 
-2.1.4 (unreleased)
+2.1.4 (2026-12-14)
 ------------------
 
 - ``get_json`` reuses one HTTP session per thread: calls to the news, agenda
