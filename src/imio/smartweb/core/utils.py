@@ -6,6 +6,7 @@ from collective.taxonomy import PATH_SEPARATOR
 from collective.taxonomy import PRETTY_PATH_SEPARATOR
 from collective.taxonomy.interfaces import ITaxonomy
 from contextlib import contextmanager
+from http.cookiejar import DefaultCookiePolicy
 from imio.smartweb.common.utils import translate_vocabulary_term
 from imio.smartweb.core.contents import IFolder
 from more_itertools import chunked
@@ -31,8 +32,23 @@ import logging
 import os
 import re
 import requests
+import threading
 
 logger = logging.getLogger("imio.smartweb.core")
+
+# One HTTP session per Zope worker thread: get_json keeps its connections to the
+# authentic sources open (keep-alive) instead of paying DNS, TCP and TLS on each
+# call. A requests.Session is not thread-safe, hence one per thread. It stores
+# no cookie, so a request never carries one set by an earlier answer.
+_http = threading.local()
+
+
+def http_session():
+    session = getattr(_http, "session", None)
+    if session is None:
+        session = _http.session = requests.Session()
+        session.cookies.set_policy(DefaultCookiePolicy(allowed_domains=[]))
+    return session
 
 
 def get_category(context):
@@ -73,7 +89,7 @@ def get_json(url, auth=None, timeout=5):
     if auth is not None:
         headers["Authorization"] = auth
     try:
-        response = requests.get(url, headers=headers, timeout=timeout)
+        response = http_session().get(url, headers=headers, timeout=timeout)
     except requests.exceptions.Timeout:
         logger.warning(f"Timeout raised for requests : {url}")
         return None
