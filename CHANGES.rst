@@ -2,7 +2,7 @@ Changelog
 =========
 
 
-2.1.5 (unreleased)
+2.1.5 (2026-12-15)
 ------------------
 
 - WEB-4506 : Add an ``@@undo-transactions`` view (Site Setup configlet, + upgrade step) so that
