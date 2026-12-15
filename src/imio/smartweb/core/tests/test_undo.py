@@ -213,6 +213,22 @@ class TestUndoTransactionsView(ImioSmartwebTestCase):
         self.assertEqual(messages[0][1], "error")
 
     @mock.patch("imio.smartweb.core.browser.undo.transaction")
+    def test_undo_malformed_id(self, transaction):
+        txn = transaction.get.return_value
+        self.post_undo(["x"])
+        self.db.undoMultiple.assert_not_called()
+        txn.commit.assert_not_called()
+        txn.abort.assert_called_once_with()
+        messages = self.messages()
+        self.assertEqual(len(messages), 1)
+        self.assertTrue(messages[0][0].startswith("Undo failed: Error:"))
+        self.assertEqual(messages[0][1], "error")
+        self.assertEqual(
+            self.request.response.getHeader("Location"),
+            f"{self.portal.absolute_url()}/@@undo-transactions?b_size=20",
+        )
+
+    @mock.patch("imio.smartweb.core.browser.undo.transaction")
     def test_undo_nothing_selected(self, transaction):
         self.post_undo([])
         self.db.undoMultiple.assert_not_called()

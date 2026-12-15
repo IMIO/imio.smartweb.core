@@ -24,6 +24,8 @@ class UndoTransactionsView(BrowserView):
 
     Zope only offers undo on Control_Panel/Database, which is restricted to
     Zope root Managers. This view gives the same feature to Plone Managers.
+    Like Control_Panel/Database, it covers the whole database: every
+    transaction is listed and can be undone, Zope root ones included.
     """
 
     @property
@@ -127,11 +129,11 @@ class UndoTransactionsView(BrowserView):
                 _("No transaction selected."), self.request, type="warning"
             )
             return
-        tids = [decode64(tid) for tid in ids]
         txn = transaction.get()
-        txn.note(f"Undo {len(tids)} transaction(s)")
-        self.db.undoMultiple(tids)
         try:
+            tids = [decode64(tid) for tid in ids]
+            txn.note(f"Undo {len(tids)} transaction(s)")
+            self.db.undoMultiple(tids)
             txn.commit()
         except Exception as exc:
             txn.abort()
