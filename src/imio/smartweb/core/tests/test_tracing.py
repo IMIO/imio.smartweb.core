@@ -1,5 +1,7 @@
 # -*- coding: utf-8 -*-
 
+from imio.smartweb.core.contents.rest.search.endpoint import ExtendedSearchHandler
+from imio.smartweb.core.contents.rest.search.endpoint import searched_core
 from imio.smartweb.core.testing import IMIO_SMARTWEB_CORE_INTEGRATION_TESTING
 from imio.smartweb.core.testing import ImioSmartwebTestCase
 from imio.smartweb.core.tests.utils import span_exporter
@@ -143,3 +145,21 @@ class TestLastModifiedSpan(ImioSmartwebTestCase):
         (last_modified,) = spans_named(self.exporter, "smartweb.caching.last_modified")
         (remote,) = spans_named(self.exporter, "smartweb.remote")
         self.assertEqual(remote.parent.span_id, last_modified.context.span_id)
+
+
+class TestSearchSpan(ImioSmartwebTestCase):
+    layer = IMIO_SMARTWEB_CORE_INTEGRATION_TESTING
+
+    def test_searched_core(self):
+        self.assertEqual(searched_core({}), "site")
+        for core in ("directory", "events", "news"):
+            self.assertEqual(searched_core({"_core": core}), core)
+        self.assertEqual(searched_core({"_core": "<script>"}), "other")
+
+    def test_search_is_a_span(self):
+        exporter = span_exporter()
+        request = self.layer["request"]
+        handler = ExtendedSearchHandler(self.layer["portal"], request)
+        handler.search({"use_solr": False, "portal_type": "Document"})
+        (span,) = spans_named(exporter, "smartweb.search")
+        self.assertEqual(span.attributes["smartweb.search.core"], "site")

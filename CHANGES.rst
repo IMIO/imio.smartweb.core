@@ -20,6 +20,10 @@ Changelog
   ``smartweb.caching.last_modified`` span: its news call shows apart from those of the sections.
   [remdub]
 
+- WEB-4554 : The ``@search`` endpoint searches in a ``smartweb.search`` span, with the core
+  searched in ``smartweb.search.core`` (``site``, ``directory``, ``events``, ``news`` or ``other``).
+  [remdub]
+
 
 2.1.5 (2026-12-15)
 ------------------
