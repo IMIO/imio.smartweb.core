@@ -16,6 +16,10 @@ Changelog
   ``get_json`` still gives ``None``.
   [remdub]
 
+- WEB-4554 : The ``Last-Modified`` of a page (``PagesLastModified``) is computed in a
+  ``smartweb.caching.last_modified`` span: its news call shows apart from those of the sections.
+  [remdub]
+
 
 2.1.5 (2026-12-15)
 ------------------

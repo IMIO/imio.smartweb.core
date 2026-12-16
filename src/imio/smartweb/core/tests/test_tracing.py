@@ -8,6 +8,8 @@ from opentelemetry.trace import StatusCode
 from plone import api
 from plone.app.testing import setRoles
 from plone.app.testing import TEST_USER_ID
+from plone.memoize.ram import choose_cache
+from z3c.caching.interfaces import ILastModified
 from zope.component import queryMultiAdapter
 
 import requests
@@ -112,3 +114,32 @@ class TestRemoteSpan(ImioSmartwebTestCase):
             self.assertEqual(span.attributes["smartweb.remote.outcome"], outcome)
             self.assertEqual(span.status.status_code, StatusCode.ERROR)
             self.assertEqual(span.status.description, outcome)
+
+
+class TestLastModifiedSpan(ImioSmartwebTestCase):
+    layer = IMIO_SMARTWEB_CORE_INTEGRATION_TESTING
+
+    def setUp(self):
+        self.request = self.layer["request"]
+        self.portal = self.layer["portal"]
+        setRoles(self.portal, TEST_USER_ID, ["Manager"])
+        self.page = api.content.create(
+            container=self.portal, type="imio.smartweb.PortalPage", id="portalpage"
+        )
+        news = api.content.create(
+            container=self.page, type="imio.smartweb.SectionNews", title="News"
+        )
+        news.related_news = "64f4cbee9a394a018a951f6d94452914"
+        choose_cache(
+            "imio.smartweb.core.contents.pages.caching._latest_news_modification"
+        ).ramcache.invalidateAll()
+        self.exporter = span_exporter()
+
+    @requests_mock.Mocker()
+    def test_news_call_nests_under_last_modified(self, m):
+        m.get("http://localhost:8080/Plone/@search_newsitems", json={"items": []})
+        view = queryMultiAdapter((self.page, self.request), name="full_view")
+        ILastModified(view)()
+        (last_modified,) = spans_named(self.exporter, "smartweb.caching.last_modified")
+        (remote,) = spans_named(self.exporter, "smartweb.remote")
+        self.assertEqual(remote.parent.span_id, last_modified.context.span_id)
