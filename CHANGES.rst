@@ -10,6 +10,12 @@ Changelog
   under the section that makes them.
   [remdub]
 
+- WEB-4554 : ``get_json`` opens a ``smartweb.remote`` span: the authentic source called
+  (``smartweb.remote.source``), the outcome (``ok``, ``empty``, ``timeout``, ``error``,
+  ``http_<status>``) and the number of items. A failed call is in error in the traces, while
+  ``get_json`` still gives ``None``.
+  [remdub]
+
 
 2.1.5 (2026-12-15)
 ------------------

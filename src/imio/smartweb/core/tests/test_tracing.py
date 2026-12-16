@@ -3,10 +3,15 @@
 from imio.smartweb.core.testing import IMIO_SMARTWEB_CORE_INTEGRATION_TESTING
 from imio.smartweb.core.testing import ImioSmartwebTestCase
 from imio.smartweb.core.tests.utils import span_exporter
+from imio.smartweb.core.utils import get_json
+from opentelemetry.trace import StatusCode
 from plone import api
 from plone.app.testing import setRoles
 from plone.app.testing import TEST_USER_ID
 from zope.component import queryMultiAdapter
+
+import requests
+import requests_mock
 
 
 def spans_named(exporter, name):
@@ -50,3 +55,60 @@ class TestSectionSpan(ImioSmartwebTestCase):
             for span in spans_named(self.exporter, "smartweb.section")
         )
         self.assertEqual(types, ["SectionHTML", "SectionText"])
+
+
+class TestRemoteSpan(ImioSmartwebTestCase):
+    layer = IMIO_SMARTWEB_CORE_INTEGRATION_TESTING
+
+    url = "http://localhost:8080/Plone/@search"
+
+    def setUp(self):
+        self.exporter = span_exporter()
+
+    def remote_span(self):
+        spans = spans_named(self.exporter, "smartweb.remote")
+        self.assertEqual(len(spans), 1)
+        return spans[0]
+
+    @requests_mock.Mocker()
+    def test_ok(self, m):
+        m.get(self.url, json={"items": [{}, {}]})
+        self.assertEqual(get_json(self.url), {"items": [{}, {}]})
+        span = self.remote_span()
+        self.assertEqual(span.attributes["smartweb.remote.source"], "news")
+        self.assertEqual(span.attributes["smartweb.remote.outcome"], "ok")
+        self.assertEqual(span.attributes["smartweb.remote.items"], 2)
+        self.assertEqual(span.status.status_code, StatusCode.UNSET)
+
+    @requests_mock.Mocker()
+    def test_other_source(self, m):
+        url = "https://www.odwb.be/api"
+        m.get(url, json={})
+        get_json(url)
+        span = self.remote_span()
+        self.assertEqual(span.attributes["smartweb.remote.source"], "other")
+        self.assertNotIn("smartweb.remote.items", span.attributes)
+
+    @requests_mock.Mocker()
+    def test_empty(self, m):
+        m.get(self.url, text="")
+        self.assertIsNone(get_json(self.url))
+        span = self.remote_span()
+        self.assertEqual(span.attributes["smartweb.remote.outcome"], "empty")
+        self.assertEqual(span.status.status_code, StatusCode.UNSET)
+
+    @requests_mock.Mocker()
+    def test_failures_are_errors(self, m):
+        cases = (
+            ({"exc": requests.exceptions.ConnectTimeout}, "timeout"),
+            ({"exc": requests.exceptions.ConnectionError}, "error"),
+            ({"status_code": 503}, "http_503"),
+        )
+        for response, outcome in cases:
+            self.exporter.clear()
+            m.get(self.url, **response)
+            self.assertIsNone(get_json(self.url))
+            span = self.remote_span()
+            self.assertEqual(span.attributes["smartweb.remote.outcome"], outcome)
+            self.assertEqual(span.status.status_code, StatusCode.ERROR)
+            self.assertEqual(span.status.description, outcome)
