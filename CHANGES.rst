@@ -5,7 +5,10 @@ Changelog
 2.1.6 (unreleased)
 ------------------
 
-- Nothing changed yet.
+- WEB-4554 : Render each section in a ``smartweb.section`` span (plone.observability), with the
+  section type in ``smartweb.section.type``: the remote calls and catalog queries of a page show
+  under the section that makes them.
+  [remdub]
 
 
 2.1.5 (2026-12-15)
