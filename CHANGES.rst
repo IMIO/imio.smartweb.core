@@ -5,23 +5,10 @@ Changelog
 2.1.6 (unreleased)
 ------------------
 
-- WEB-4554 : Render each section in a ``smartweb.section`` span (plone.observability), with the
-  section type in ``smartweb.section.type``: the remote calls and catalog queries of a page show
-  under the section that makes them.
-  [remdub]
-
-- WEB-4554 : ``get_json`` opens a ``smartweb.remote`` span: the authentic source called
-  (``smartweb.remote.source``), the outcome (``ok``, ``empty``, ``timeout``, ``error``,
-  ``http_<status>``) and the number of items. A failed call is in error in the traces, while
-  ``get_json`` still gives ``None``.
-  [remdub]
-
-- WEB-4554 : The ``Last-Modified`` of a page (``PagesLastModified``) is computed in a
-  ``smartweb.caching.last_modified`` span: its news call shows apart from those of the sections.
-  [remdub]
-
-- WEB-4554 : The ``@search`` endpoint searches in a ``smartweb.search`` span, with the core
-  searched in ``smartweb.search.core`` (``site``, ``directory``, ``events``, ``news`` or ``other``).
+- WEB-4554 : Add plone.observability spans: ``smartweb.section`` (each section rendered),
+  ``smartweb.remote`` (calls to the authentic sources, with their outcome),
+  ``smartweb.caching.last_modified`` (``Last-Modified`` of a page) and ``smartweb.search``
+  (``@search`` endpoint).
   [remdub]
 
 
