@@ -5,7 +5,11 @@ Changelog
 2.1.6 (unreleased)
 ------------------
 
-- Nothing changed yet.
+- WEB-4554 : Add plone.observability spans: ``smartweb.section`` (each section rendered),
+  ``smartweb.remote`` (calls to the authentic sources, with their outcome),
+  ``smartweb.caching.last_modified`` (``Last-Modified`` of a page) and ``smartweb.search``
+  (``@search`` endpoint).
+  [remdub]
 
 
 2.1.5 (2026-12-15)

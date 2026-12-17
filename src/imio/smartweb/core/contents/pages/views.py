@@ -16,6 +16,7 @@ from plone.app.content.utils import json_loads
 from plone.app.contenttypes.browser.folder import FolderView
 from plone.app.contenttypes.browser.full_view import FullViewItem as BaseFullViewItem
 from plone.memoize.view import memoize
+from plone.observability.spans import start_span
 from Products.CMFPlone import utils
 from Products.CMFPlone.browser.navigation import PhysicalNavigationBreadcrumbs
 from zope.component import getMultiAdapter
@@ -140,7 +141,17 @@ class PagesView(FolderView):
         return " ".join([css_bg_image, css_bg_size])
 
 
-class PagesFullViewItem(BaseFullViewItem):
+class SectionFullViewItem(BaseFullViewItem):
+    """Renders a section in a span: the remote calls and catalog queries of the
+    section nest under it in the traces"""
+
+    def __call__(self, *args, **kwargs):
+        section_type = self.context.portal_type.split(".")[-1]
+        with start_span("smartweb.section", {"smartweb.section.type": section_type}):
+            return self.index(*args, **kwargs)
+
+
+class PagesFullViewItem(SectionFullViewItem):
     """Page view item"""
 
     def __init__(self, context, request):
@@ -153,7 +164,7 @@ class PagesFullViewItem(BaseFullViewItem):
         )
 
 
-class PagesFullViewItemWithoutEdit(BaseFullViewItem):
+class PagesFullViewItemWithoutEdit(SectionFullViewItem):
     """Page view item without sections edit tools"""
 
     can_edit_sections = False

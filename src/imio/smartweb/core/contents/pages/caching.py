@@ -8,6 +8,7 @@ from imio.smartweb.core.utils import get_json
 from plone import api
 from plone.app.caching.lastmodified import CatalogableDublinCoreLastModified
 from plone.memoize import ram
+from plone.observability.spans import start_span
 from time import time
 from z3c.caching.interfaces import ILastModified
 from zope.component import adapter
@@ -58,9 +59,10 @@ class PagesLastModified(CatalogableDublinCoreLastModified):
     """
 
     def __call__(self):
-        dates = [super().__call__()]
-        for section in self.context.objectValues():
-            if ISectionNews.providedBy(section):
-                dates.append(latest_news_modification(section))
-        dates = [d for d in dates if d is not None]
-        return dates and max(dates) or None
+        with start_span("smartweb.caching.last_modified"):
+            dates = [super().__call__()]
+            for section in self.context.objectValues():
+                if ISectionNews.providedBy(section):
+                    dates.append(latest_news_modification(section))
+            dates = [d for d in dates if d is not None]
+            return dates and max(dates) or None

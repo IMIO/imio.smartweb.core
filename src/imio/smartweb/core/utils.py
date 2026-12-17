@@ -8,6 +8,9 @@ from collective.taxonomy.interfaces import ITaxonomy
 from contextlib import contextmanager
 from http.cookiejar import DefaultCookiePolicy
 from imio.smartweb.common.utils import translate_vocabulary_term
+from imio.smartweb.core.config import DIRECTORY_URL
+from imio.smartweb.core.config import EVENTS_URL
+from imio.smartweb.core.config import NEWS_URL
 from imio.smartweb.core.contents import IFolder
 from more_itertools import chunked
 from plone import api
@@ -15,6 +18,7 @@ from plone.app.multilingual.interfaces import ILanguageRootFolder
 from plone.behavior.interfaces import IBehavior
 from plone.dexterity.interfaces import IDexterityContent
 from plone.locking.interfaces import ILockable
+from plone.observability.spans import start_span
 from plone.registry.interfaces import IRegistry
 from Products.CMFPlone.defaultpage import get_default_page
 from Products.CMFPlone.interfaces.siteroot import IPloneSiteRoot
@@ -83,22 +87,55 @@ def concat_voca_title(title1, title2):
     return "{0} - {1}".format(title1, title2)
 
 
+def remote_source(url):
+    """The authentic source an URL points to: news, events, directory or other"""
+    for source, base_url in (
+        ("news", NEWS_URL),
+        ("events", EVENTS_URL),
+        ("directory", DIRECTORY_URL),
+    ):
+        if url.startswith(base_url):
+            return source
+    return "other"
+
+
 def get_json(url, auth=None, timeout=5):
+    """JSON of a GET request, or None for every problem.
+
+    The ``smartweb.remote`` span tells what the problem was: the callers can't.
+    """
     language = api.portal.get_current_language()
     headers = {"Accept": "application/json", "Cookie": f"I18N_LANGUAGE={language}"}
     if auth is not None:
         headers["Authorization"] = auth
+    attributes = {"smartweb.remote.source": remote_source(url)}
+    with start_span("smartweb.remote", attributes) as span:
+        outcome, data = _request_json(url, headers, timeout)
+        if span is not None:
+            span.set_attribute("smartweb.remote.outcome", outcome)
+            if isinstance(data, dict) and isinstance(data.get("items"), list):
+                span.set_attribute("smartweb.remote.items", len(data["items"]))
+            if outcome not in ("ok", "empty"):
+                from opentelemetry.trace import StatusCode
+
+                span.set_status(StatusCode.ERROR, outcome)
+        return data
+
+
+def _request_json(url, headers, timeout):
+    """(outcome, JSON) of a GET request"""
     try:
         response = http_session().get(url, headers=headers, timeout=timeout)
     except requests.exceptions.Timeout:
         logger.warning(f"Timeout raised for requests : {url}")
-        return None
+        return "timeout", None
     except Exception:
-        return None
+        return "error", None
     if response.status_code != 200:
-        return None
-    if response.text:
-        return json.loads(response.text)
+        return f"http_{response.status_code}", None
+    if not response.text:
+        return "empty", None
+    return "ok", json.loads(response.text)
 
 
 def get_wca_token(client_id, client_secret):

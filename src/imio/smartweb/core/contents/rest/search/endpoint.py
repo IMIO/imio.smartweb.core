@@ -9,6 +9,7 @@ from imio.smartweb.core.utils import hash_md5
 from plone import api
 from plone.app.layout.navigation.interfaces import INavigationRoot
 from plone.memoize import ram
+from plone.observability.spans import start_span
 from plone.restapi.interfaces import IJSONSummarySerializerMetadata
 from plone.restapi.search.handler import SearchHandler
 from plone.restapi.search.utils import unflatten_dotted_dict
@@ -177,8 +178,23 @@ class SearchGet(Service):
         return ExtendedSearchHandler(self.context, self.request).search(query)
 
 
+def searched_core(query):
+    """The core a query searches: the site, an authentic source or other.
+
+    ``_core`` comes from the request: a span attribute takes bounded values."""
+    core = query.get("_core")
+    if core is None:
+        return "site"
+    return core if core in ("directory", "events", "news") else "other"
+
+
 class ExtendedSearchHandler(SearchHandler):
     def search(self, query):
+        attributes = {"smartweb.search.core": searched_core(query)}
+        with start_span("smartweb.search", attributes):
+            return self._search(query)
+
+    def _search(self, query):
         if "_core" not in query and "use_site_search_settings" not in query:
             # Use site search settings by default only for current site search
             query["use_site_search_settings"] = True

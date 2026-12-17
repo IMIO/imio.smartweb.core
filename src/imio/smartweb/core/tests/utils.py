@@ -155,3 +155,28 @@ class FakeResponse:
 
     def json(self):
         return json.loads(self.text)
+
+
+_span_exporter = None
+
+
+def span_exporter():
+    """An emptied in-memory exporter that receives the finished spans.
+
+    The tracer provider can be set once per process only: the first call sets it.
+    """
+    global _span_exporter
+    if _span_exporter is None:
+        from opentelemetry import trace
+        from opentelemetry.sdk.trace import TracerProvider
+        from opentelemetry.sdk.trace.export import SimpleSpanProcessor
+        from opentelemetry.sdk.trace.export.in_memory_span_exporter import (
+            InMemorySpanExporter,
+        )
+
+        _span_exporter = InMemorySpanExporter()
+        provider = TracerProvider()
+        provider.add_span_processor(SimpleSpanProcessor(_span_exporter))
+        trace.set_tracer_provider(provider)
+    _span_exporter.clear()
+    return _span_exporter
